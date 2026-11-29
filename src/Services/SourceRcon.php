@@ -19,9 +19,15 @@ final class SourceRcon
 
     private const COMMAND = 2;
 
-    /** The answer to the command, or null when the server cannot be reached or refuses the password. */
+    /**
+     * The answer to the command, or null when the server cannot be reached or refuses the password. A password or
+     * command with control characters is never sent (plain()).
+     */
     public static function run(string $host, int $port, string $password, string $command, float $seconds = 1.0): ?string
     {
+        if (! self::plain($password) || ! self::plain($command)) {
+            return null;
+        }
         $socket = @stream_socket_client('tcp://'.(str_contains($host, ':') ? '['.$host.']' : $host).':'.$port, $code, $error, $seconds);
         if ($socket === false) {
             return null;
@@ -44,6 +50,15 @@ final class SourceRcon
         } finally {
             fclose($socket);
         }
+    }
+
+    /**
+     * Text without control characters. The password is the server owner's own text (an egg variable): with a line
+     * break in it, a service that reads lines would take the rest as its commands when the port is not a game's.
+     */
+    public static function plain(string $text): bool
+    {
+        return preg_match('/[\x00-\x1F\x7F]/', $text) !== 1;
     }
 
     /** A packet as the protocol writes it: size, id, type, body and two zero bytes, all little-endian. */

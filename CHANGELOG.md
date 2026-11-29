@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Hardening: Palworld's player count never sends an admin password that holds line breaks or other control characters to the remote console port. Such a password cannot work in the game either.
+
 ## 2.0.0-beta.20
 
 - **Player counts** under Simplify › Toolkit: choose per egg how the server cards count players (Minecraft Java or Bedrock, Steam, FiveM/RedM, Palworld's REST API or remote console, or Off) and on which query port (the game port, the game port plus a number, or an egg variable). An allocation on 0.0.0.0 or a local address is also asked on its alias, unless that is switched off. With Boy132's Player Counter installed, an egg with a game query there takes its count from Player Counter.

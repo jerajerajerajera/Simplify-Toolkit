@@ -128,9 +128,26 @@ if (function_exists('pcntl_fork')) {
     $answer = SourceRcon::run('127.0.0.1', $port, 'wrong', 'ShowPlayers');
     pcntl_waitpid($child, $status);
     check($answer === null, 'a wrong password gives nothing');
+    // TK-B10: the password is the server owner's text. With line breaks in it, another service on that port (one that
+    // reads lines, such as a cache server) would read the rest as its own commands: nothing is sent at all.
+    $child = pcntl_fork();
+    if ($child === 0) {
+        $client = @stream_socket_accept($server, 1);
+        if ($client === false) {
+            exit(0);
+        }
+        stream_set_timeout($client, 1);
+        exit(preg_match('/^FLUSHALL\r?$/m', (string) fread($client, 4096)) === 1 ? 3 : 2);
+    }
+    $answer = SourceRcon::run('127.0.0.1', $port, "x\r\nFLUSHALL\r\n", 'ShowPlayers', 0.5);
+    pcntl_waitpid($child, $status);
+    check($answer === null && pcntl_wexitstatus($status) === 0, 'a password with line breaks is never sent (the service got: '
+        .[0 => 'nothing', 2 => 'a connection', 3 => 'the line FLUSHALL as a command'][pcntl_wexitstatus($status)].')');
 } else {
     echo "SKIP the real exchanges: no pcntl here\n";
 }
+check(SourceRcon::plain('secret') && SourceRcon::plain('pÄss wörd!') && ! SourceRcon::plain("a\nb") && ! SourceRcon::plain("a\rb") && ! SourceRcon::plain("a\x00b") && ! SourceRcon::plain("a\x7Fb"),
+    'text for the remote console holds no control characters');
 check(SourceRcon::run('127.0.0.1', 9, 'secret', 'ShowPlayers', 0.3) === null, 'no remote console on a port without a server');
 check(SteamQuery::ask(['127.0.0.1'], [9], 0.3) === [], 'no answer from a port without a server');
 check(BedrockQuery::ask(['127.0.0.1'], 9, 0.3) === [], 'no Bedrock answer from a port without a server');
