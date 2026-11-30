@@ -8,7 +8,12 @@
     @endphp
 
     @if ($unreachable)
-        <p class="sm-note is-danger">{{ __('simplify-toolkit::packages.unreachable') }}</p>
+        <p class="sm-note is-danger">{{ __('simplify-toolkit::packages.unreachable') }}
+            {{-- Explain's button (Simplify's ADDONS.md, Errors); nothing without Explain. --}}
+            @if ($unreachableProblem)
+                {{ \Filament\Support\Facades\FilamentView::renderHook('simplify::problem.actions', scopes: ['simplify-problem', 'simplify-problem:'.$unreachableProblem]) }}
+            @endif
+        </p>
     @endif
 
     <div class="sm-columns" wire:init="load">

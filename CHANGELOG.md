@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- "The server does not answer" on Players and on Plugins/Mods gets Explain's button when Simplify Explain is installed, like Toolkit's red messages. Without Explain nothing changes.
+- For developers: the list of connections between Simplify's plugins (`docs/koppelingen.md`) and its check are in this repository too.
+
 ## 2.0.0-rc.1
 
 - First release candidate of 2.0.0.

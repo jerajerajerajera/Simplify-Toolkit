@@ -21,6 +21,7 @@ use Simplify\Toolkit\Services\RestartReminder;
 use Simplify\Toolkit\Services\ServerKind;
 use Simplify\Toolkit\Services\Sources\Catalog;
 use Simplify\Toolkit\Services\StartCheck;
+use Simplify\Toolkit\Services\ToolkitProblems;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 use Throwable;
 
@@ -69,6 +70,9 @@ final class Packages extends Page implements HasActions
     public bool $showPack = false;
 
     public bool $unreachable = false;
+
+    /** The id for Explain's button after that error, when Explain is installed. */
+    public ?string $unreachableProblem = null;
 
     /** A plugin installed here waits for its first start; the page then checks the log now and then. */
     public bool $watching = false;
@@ -177,9 +181,12 @@ final class Packages extends Page implements HasActions
             $this->modpack = $this->context['kind'] === 'mods' ? $packages->installedModpack() : null;
             $this->watching = StartCheck::watching($this->server());
             $this->unreachable = false;
+            $this->unreachableProblem = null;
         } catch (Throwable $error) {
             report($error);
             $this->unreachable = true;
+            // Once per failure, not on every reload while the server stays unreachable.
+            $this->unreachableProblem ??= ToolkitProblems::remember(__('simplify-toolkit::packages.unreachable'), $this->server());
         }
     }
 

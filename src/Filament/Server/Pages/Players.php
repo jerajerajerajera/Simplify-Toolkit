@@ -14,6 +14,7 @@ use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Simplify\Toolkit\Services\Players as ServerPlayers;
 use Simplify\Toolkit\Services\ServerKind;
+use Simplify\Toolkit\Services\ToolkitProblems;
 use Throwable;
 
 /** Whitelist, operators and bans of a Minecraft server, and who is online, as 0.7.0's player management had them. */
@@ -40,6 +41,9 @@ final class Players extends Page implements HasActions
     public bool $running = false;
 
     public bool $unreachable = false;
+
+    /** The id for Explain's button after that error, when Explain is installed. */
+    public ?string $unreachableProblem = null;
 
     public static function canAccess(): bool
     {
@@ -83,9 +87,12 @@ final class Players extends Page implements HasActions
             $this->running = $players->running();
             $this->lists = $players->lists();
             $this->unreachable = false;
+            $this->unreachableProblem = null;
         } catch (Throwable $error) {
             report($error);
             $this->unreachable = true;
+            // Once per failure, not on every reload while the server stays unreachable.
+            $this->unreachableProblem ??= ToolkitProblems::remember(__('simplify-toolkit::minecraft.unreachable'), $this->server());
         }
         $this->loaded = true;
     }
