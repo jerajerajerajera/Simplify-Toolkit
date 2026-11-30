@@ -21,6 +21,9 @@ final class GameStatus
 {
     private const PALWORLD = '2394010';
 
+    /** The protocols that send the server's admin password along with the question. */
+    private const WITH_PASSWORD = ['palworld_rest', 'palworld_rcon'];
+
     /**
      * Toolkit's own automatic count for a Steam egg that is not Minecraft: Steam's server query, or Palworld's remote
      * console. [] for any other egg.
@@ -40,10 +43,11 @@ final class GameStatus
 
         return self::kept($server, function () use ($server, $allocation, $variables): array {
             $hosts = self::hosts($server);
+            if (($variables['SRCDS_APPID'] ?? '') !== self::PALWORLD) {
+                return SteamQuery::ask($hosts, self::queryPorts($allocation->port, $variables));
+            }
 
-            return ($variables['SRCDS_APPID'] ?? '') === self::PALWORLD
-                ? self::palworld($hosts, $variables)
-                : SteamQuery::ask($hosts, self::queryPorts($allocation->port, $variables));
+            return self::isOwnPort($server, (int) ($variables['RCON_PORT'] ?? 0)) ? self::palworld($hosts, $variables) : [];
         });
     }
 
@@ -70,8 +74,12 @@ final class GameStatus
 
         return self::kept($server, function () use ($server, $allocation, $choice): array {
             $variables = self::variables($server);
+            $port = PlayerCounts::port($choice, $allocation->port, $variables);
+            if (in_array($choice['protocol'], self::WITH_PASSWORD, true) && ! self::isOwnPort($server, $port)) {
+                return [];
+            }
 
-            return self::ask($choice['protocol'], self::hosts($server), PlayerCounts::port($choice, $allocation->port, $variables), $variables);
+            return self::ask($choice['protocol'], self::hosts($server), $port, $variables);
         });
     }
 
@@ -157,6 +165,16 @@ final class GameStatus
         return $variables;
     }
 
+    /**
+     * Whether the port is one that was given to the server. The port of Palworld's remote console or REST API can come
+     * from a variable the owner of the server fills in, and the question takes the admin password along: on any other
+     * port it would go to whatever else listens there on the node.
+     */
+    private static function isOwnPort(Server $server, int $port): bool
+    {
+        return $server->allocations()->where('port', $port)->exists();
+    }
+
     /** @return list<string> */
     private static function hosts(Server $server): array
     {
@@ -231,7 +249,7 @@ final class GameStatus
 
     /**
      * Palworld: who is online from its remote console (ShowPlayers), and the most players from the egg's MAX_PLAYERS.
-     * Only while the remote console is on and its port is given to the server.
+     * Only while the remote console is on; the callers ask only on a port that is given to the server (isOwnPort).
      *
      * @param  list<string>  $hosts
      * @param  array<string, string>  $variables

@@ -60,6 +60,8 @@ Four parts are meant to be used by other add-ons, behind `class_exists()`, and k
   `AutomaticBackups::panel()` gives the panel's values, which new servers get on their own.
 - `Simplify\Toolkit\Services\Keys::curseForge(?User $user = null): string`: the CurseForge API key to use, the
   user's own key before the panel's, or `''` without one. Both are tested with CurseForge before they are saved.
+  `Keys::get(Keys::CURSEFORGE, ?User $user): ?string` gives only that person's own key, `null` without one (without
+  a user: the panel's key).
 
 ## Install
 
@@ -82,8 +84,10 @@ The player count comes from the Minecraft server itself: the panel asks the serv
 client asks it for the server list, at most every 30 seconds. For other Steam games (Valheim, Enshrouded, V Rising,
 Counter-Strike, …) the panel asks Steam's server query (A2S_INFO) on the query port the egg names, the port after the
 game's port or the game's port itself. Palworld does not answer that query: its players come from its remote console
-(`ShowPlayers`, with the egg's admin password), only while the remote console is on and its port is given to the
-server. Nothing leaves the panel and the game servers; a game that does not answer is asked again after two minutes.
+(`ShowPlayers`, with the egg's admin password), only while the remote console is on. Players of a Palworld server are
+counted only when its remote console port is one of the server's own ports. The same holds for the port of its REST
+API: the admin password never goes to a port that is not the server's. Nothing leaves the panel and the game servers;
+a game that does not answer is asked again after two minutes.
 Under Simplify › Toolkit › Player counts an admin can choose per egg the protocol (Minecraft Java or Bedrock, Steam,
 FiveM/RedM, Palworld's REST API or remote console, or Off) and the query port (the game port, the game port plus a
 number, or an egg variable). With Boy132's [Player Counter](https://hub.pelican.dev/plugins/player-counter) installed,

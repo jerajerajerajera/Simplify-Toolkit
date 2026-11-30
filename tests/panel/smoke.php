@@ -5,6 +5,7 @@
 use App\Enums\ContainerStatus;
 use App\Facades\Activity;
 use App\Filament\Server\Pages\Console;
+use App\Models\Allocation;
 use App\Models\Egg;
 use App\Models\EggVariable;
 use App\Models\Role;
@@ -45,6 +46,7 @@ use Simplify\Toolkit\Livewire\ToolkitSettingsForm;
 use Simplify\Toolkit\Models\ApiKey;
 use Simplify\Toolkit\Models\Package;
 use Simplify\Toolkit\Services\AutomaticBackups;
+use Simplify\Toolkit\Services\GameStatus;
 use Simplify\Toolkit\Services\Keys;
 use Simplify\Toolkit\Services\PlayerCounter;
 use Simplify\Toolkit\Services\PlayerCounts;
@@ -928,6 +930,68 @@ step('servers without plugins or mods have no Plugins page', function () use ($a
         throw new RuntimeException('Rust got a Plugins page');
     }
 });
+step('Palworld players are asked, with the admin password, only on a port that is the server\'s own', function () use ($admin) {
+    // A service on the node that is not this server's: it keeps every byte sent to it.
+    $other = stream_socket_server('tcp://127.0.0.1:0', $code, $error);
+    $name = (string) stream_socket_get_name($other, false);
+    $port = (int) substr($name, strrpos($name, ':') + 1);
+    $received = function () use ($other): string {
+        $bytes = '';
+        while (($client = @stream_socket_accept($other, 0)) !== false) {
+            stream_set_timeout($client, 1);
+            $bytes .= (string) fread($client, 4096);
+            fclose($client);
+        }
+
+        return $bytes;
+    };
+    $password = 'smoke-admin-password';
+    $egg = Egg::factory()->create(['name' => 'Smoke Palworld', 'features' => ['steam_disk_space']]);
+    // The owner of the server fills in the remote console port.
+    foreach (['SRCDS_APPID' => '2394010', 'RCON_ENABLE' => 'true', 'RCON_PORT' => (string) $port, 'ADMIN_PASSWORD' => $password, 'MAX_PLAYERS' => '32'] as $env => $value) {
+        EggVariable::query()->create([
+            'egg_id' => $egg->id, 'name' => $env, 'description' => 'Smoke', 'env_variable' => $env,
+            'default_value' => $value, 'user_viewable' => true, 'user_editable' => true, 'rules' => ['required', 'string'], 'sort' => 1,
+        ]);
+    }
+    $server = Server::factory()->create(['owner_id' => $admin->id, 'egg_id' => $egg->id]);
+    Allocation::query()->whereKey($server->allocation_id)->update(['ip' => '127.0.0.1', 'ip_alias' => null]);
+    $server = $server->fresh();
+    if (in_array($port, $server->allocations()->pluck('port')->all(), true)) {
+        throw new RuntimeException('the other service has the server\'s own port');
+    }
+    $rest = fn (): int => Http::recorded(fn ($request) => str_contains($request->url(), ':'.$port.'/v1/api/metrics'))->count();
+    Http::fake(['*:'.$port.'/v1/api/metrics' => Http::response(['currentplayernum' => 3, 'maxplayernum' => 32])]);
+    $ask = function (string $protocol) use ($server, $egg): array {
+        PlayerCounts::save([(string) $egg->id => ['protocol' => $protocol, 'port' => 'variable', 'port_offset' => 1, 'port_variable' => 'RCON_PORT']], true);
+        PlayerCounts::forget();
+        Cache::forget('simplify-toolkit.game-status.'.$server->uuid);
+
+        return GameStatus::chosen($server) ?? GameStatus::get($server);
+    };
+    // The port is not the server's: automatic, the remote console and the REST API all ask nothing and send nothing.
+    foreach ([PlayerCounts::AUTOMATIC, 'palworld_rcon', 'palworld_rest'] as $protocol) {
+        $answer = $ask($protocol);
+        $bytes = $received();
+        if ($answer !== [] || $bytes !== '' || $rest() !== 0) {
+            throw new RuntimeException($protocol.' asked a port that is not the server\'s'.(str_contains($bytes, $password) ? ', with the admin password' : '').': '.json_encode($answer));
+        }
+    }
+    // An admin gives the port to the server: now it is asked, with the password.
+    Allocation::query()->create(['node_id' => $server->node_id, 'ip' => '127.0.0.1', 'port' => $port, 'server_id' => $server->id]);
+    $server = $server->fresh();
+    $ask('palworld_rcon');
+    if (! str_contains($received(), $password)) {
+        throw new RuntimeException('the remote console of the server\'s own port is not asked');
+    }
+    $answer = $ask('palworld_rest');
+    if (($answer['players'] ?? null) !== 3 || $rest() !== 1) {
+        throw new RuntimeException('the REST API of the server\'s own port is not asked: '.json_encode($answer));
+    }
+    PlayerCounts::save([(string) $egg->id => PlayerCounts::default()], true);
+    PlayerCounts::forget();
+    fclose($other);
+});
 // Last of all: a page visit boots a fresh panel, which drops the stand-ins the steps above bind.
 step('Pelican\'s Settings and Startup and the former Minecraft page lead to the right section of the Settings page', function () use ($admin, $paper) {
     $target = ServerSettings::getUrl(panel: 'server', tenant: $paper);
@@ -949,7 +1013,7 @@ step('Pelican\'s Settings and Startup and the former Minecraft page lead to the 
     }
 });
 // Every step must have run: a step that never ran is a failure too.
-$expected = 36;
+$expected = 37;
 if ($passed !== $expected) {
     echo "FAIL $passed of $expected steps passed\n";
     exit(1);
