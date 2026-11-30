@@ -14,6 +14,7 @@ php tests/game-status.php
 php tests/addon.php
 php tests/automatic-backups.php
 php tests/lang.php
+php tests/koppelingen.php
 python3 tests/hub-check.py
 bash tests/secrets.sh
 # What a download of the repository holds (the Hub's zip): every file the plugin runs on, nothing of the tests or docs.

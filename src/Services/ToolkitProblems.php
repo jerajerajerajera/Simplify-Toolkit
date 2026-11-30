@@ -14,11 +14,28 @@ use Simplify\Toolkit\Models\Package;
  * plugin's errors"). Duck typed: without Explain nobody calls it.
  *
  * Ids: "simplify-toolkit:plugin-off:<package id>", a plugin switched off after a start; the lines are the server's
- * console lines saved at that moment.
+ * console lines saved at that moment. Errors without a log of their own go through Explain's remember() (remember()).
  */
 final class ToolkitProblems
 {
     public const PREFIX = 'simplify-toolkit:plugin-off:';
+
+    /** Simplify Explain's public class for errors without a log of their own (Explain's README). */
+    private const EXPLAIN = 'Simplify\\Explain\\Problems\\Problems';
+
+    /**
+     * An id for Explain's button on an error without a log of its own, such as a server that does not answer: Explain
+     * keeps the message for the signed-in user and adds the server's console. Null without Explain (or an older one).
+     */
+    public static function remember(string $message, Server $server): ?string
+    {
+        if (! class_exists(self::EXPLAIN) || ! method_exists(self::EXPLAIN, 'remember')) {
+            return null;
+        }
+        $id = (self::EXPLAIN)::remember($message, '', $server);
+
+        return is_string($id) ? $id : null;
+    }
 
     public static function pluginOffId(int $packageId): string
     {
