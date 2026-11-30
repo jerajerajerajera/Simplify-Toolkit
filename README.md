@@ -60,6 +60,8 @@ Four parts are meant to be used by other add-ons, behind `class_exists()`, and k
   `AutomaticBackups::panel()` gives the panel's values, which new servers get on their own.
 - `Simplify\Toolkit\Services\Keys::curseForge(?User $user = null): string`: the CurseForge API key to use, the
   user's own key before the panel's, or `''` without one. Both are tested with CurseForge before they are saved.
+  `Keys::get(Keys::CURSEFORGE, ?User $user): ?string` gives only that person's own key, `null` without one (without
+  a user: the panel's key).
 
 ## Install
 
