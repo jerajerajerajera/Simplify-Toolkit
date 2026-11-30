@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Players of a Palworld server are counted only when its remote console port (or the port of its REST API) is one of the server's own ports. Before, the question went, with the admin password, to the port in the egg variable, also when that port was not the server's. A server with another port filled in shows no players until an admin gives that port to the server.
 - Hardening: Palworld's player count never sends an admin password that holds line breaks or other control characters to the remote console port. Such a password cannot work in the game either.
 
 ## 2.0.0-beta.20
