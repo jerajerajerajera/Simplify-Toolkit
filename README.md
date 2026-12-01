@@ -3,21 +3,61 @@
 A [Pelican](https://pelican.dev) plugin with handy tools for your servers: the helping hands that do not belong in
 the [Simplify](https://github.com/jerajerajerajera/Simplify) core. New tools are added here over time. Today it has:
 
-- **Plugins and mods** for Minecraft: add plugins (Paper, Purpur, Spigot, Velocity) and mods (Fabric, Forge, NeoForge,
-  Quilt) from Modrinth, Hangar, SpigotMC and CurseForge, in one site or all of them, see which version fits your
-  server, update them to the newest release, and switch them off or remove them.
-- **Settings**: one Settings page per server with the server's name and description, its start command, image and
-  variables, and on Minecraft servers the MOTD, the main server settings and the server icon without editing
-  `server.properties`, and accepting the EULA. It takes over Pelican's Settings and Startup pages: their addresses
-  lead to it, and one Save writes every change. After a change, also a file saved in Pelican's file manager, the server
-  shows "Restart needed" with Restart now, later or dismiss.
-- **Players**: who is online, the whitelist, operators and bans, with whitelist, OP, kick and ban.
-- **Automatic backups**: a backup every so many minutes per server, keeping a set number of recovery points. Only
-  these automatic backups are ever deleted.
-- **Player counts**: players on Simplify's server cards for Minecraft and other games, with the protocol and query
-  port per egg under Simplify › Toolkit, or from Boy132's Player Counter when it is installed.
+## Highlights
 
-On a modpack server the modpack is one row in the installed mods, with its mods folded under it.
+- Add Minecraft plugins and mods from Modrinth, Hangar, SpigotMC and CurseForge, and keep them up to date.
+- One Settings page per server: name, start command, variables and, on Minecraft, the MOTD, server settings and icon,
+  without editing files.
+- Players online, whitelist, operators and bans in one place.
+- Automatic backups that only ever delete their own backups.
+- Player counts on the server cards for Minecraft and many other games.
+
+## All features
+
+### Plugins and mods (Minecraft)
+
+- Plugins for Paper, Purpur, Folia, Spigot, Bukkit, Velocity, Waterfall and BungeeCord; mods for Fabric, Forge,
+  NeoForge and Quilt.
+- Search Modrinth, Hangar, SpigotMC and CurseForge, one site or all of them, with popular plugins or mods for your
+  server's type and version on top.
+- See which release fits your server; a release for another version asks first, with Install anyway.
+- Update an installed plugin or mod to the newest release, switch it off and on, or remove it. Replaced and removed
+  files are moved to a backup folder on the server, never deleted.
+- After a start, a plugin that failed to load is switched off, with the reason (and Explain's button with Simplify
+  Explain).
+- On a modpack server the modpack is one row, with its mods folded under it.
+- Your own CurseForge key, or the panel's; keys are tested before they are saved and stored encrypted.
+
+### Settings
+
+- One Settings page per server with its name and description, start command, image and variables. It takes over
+  Pelican's Settings and Startup pages, and one Save writes every change.
+- On Minecraft: the MOTD with colours and a preview, game mode, difficulty, maximum players, view and simulation
+  distance, spawn protection, PvP, hardcore, flight, whitelist, the server icon (upload, or the modpack's icon) and the
+  EULA, without editing `server.properties`.
+- After a change, also a file saved in Pelican's file manager, the server shows Restart needed with Restart now,
+  Restart in a few minutes or Dismiss.
+- Other add-ons can add their own sections to this page.
+
+### Players (Minecraft)
+
+- Who is online, the whitelist, operators and bans, with whitelist, OP, kick and ban. Only OP, Kick and Ban ask first.
+
+### Automatic backups
+
+- A backup every so many minutes per server, keeping a set number of recovery points, optionally only when the server
+  was used. New servers get the panel's standard schedule. Only these automatic backups are ever deleted.
+
+### Player counts
+
+- Players on Simplify's server cards for Minecraft (Java and Bedrock), Steam games such as Valheim, Enshrouded and
+  V Rising, FiveM/RedM and Palworld.
+- Per egg: the protocol and the query port (the game port, the game port plus a number, or an egg variable), or Off.
+  With Boy132's Player Counter installed, its count is used.
+
+### Console
+
+- Quick commands for Minecraft under the console.
 
 It works on its own, and shows up inside Simplify when both are installed.
 
