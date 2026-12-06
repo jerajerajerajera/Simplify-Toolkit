@@ -105,7 +105,7 @@ Four parts are meant to be used by other add-ons, behind `class_exists()`, and k
 
 ## Install
 
-Install Simplify Toolkit from the [Pelican Hub](https://hub.pelican.dev). Updates come from the Hub only.
+Install Simplify Toolkit from the [Pelican Hub](https://pelican.dev). Updates come from the Hub only.
 
 ## What it sends where
 
@@ -130,7 +130,7 @@ API: the admin password never goes to a port that is not the server's. Nothing l
 a game that does not answer is asked again after two minutes.
 Under Simplify › Toolkit › Player counts an admin can choose per egg the protocol (Minecraft Java or Bedrock, Steam,
 FiveM/RedM, Palworld's REST API or remote console, or Off) and the query port (the game port, the game port plus a
-number, or an egg variable). With Boy132's [Player Counter](https://hub.pelican.dev/plugins/player-counter) installed,
+number, or an egg variable). With Boy132's [Player Counter](https://pelican.dev/plugins/player-counter) installed,
 an egg that has a game query there takes its count from Player Counter.
 
 Installing a plugin or mod asks Wings to download the file itself, only from `cdn.modrinth.com`,
