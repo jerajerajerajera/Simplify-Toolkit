@@ -223,7 +223,7 @@ step('the admin settings page renders', function () use ($admin) {
     }
     // With Simplify the admin page never scrolls: its form gets the window's height and scrolls inside (style audit laag1366).
     // Livewire puts its own attributes on the form's root element first.
-    if (! str_contains($response->getContent(), 'class="s-fit"') || ! str_contains($response->getContent(), 'data-simplify-unsaved="data,eggCounts" data-simplify-save="save"')) {
+    if (! str_contains($response->getContent(), 'class="s-fit"') || ! str_contains($response->getContent(), 'data-simplify-unsaved="data,eggCounts,eggEdits" data-simplify-save="save"')) {
         throw new RuntimeException('the settings are not marked s-fit and unsaved-changes');
     }
 });
@@ -773,6 +773,10 @@ step('Player counts: an egg\'s protocol and query port are chosen in its Edit wi
         ->set('mountedActions.0.data.port_variable', 'QUERY_PORT')->callMountedAction()->assertHasNoActionErrors();
     if (($form->get('eggCounts')['egg'.$id]['protocol'] ?? '') !== 'fivem') {
         throw new RuntimeException('the Edit window did not apply: '.json_encode(['counts' => $form->get('eggCounts')['egg'.$id] ?? null, 'mounted' => $mounted, 'editing' => $form->get('editingEgg'), 'errors' => $form->errors()->toArray()]));
+    }
+    // TK-B11: Apply tells the browser there is a change to save; Simplify's bar and Save only see what it watches.
+    if (! str_contains((string) json_encode($form->effects['xjs'] ?? null), 'eggEdits')) {
+        throw new RuntimeException('Apply does not mark the form as changed (eggEdits): '.json_encode($form->effects['xjs'] ?? null));
     }
     $form->assertSee('FiveM / RedM')->assertSee('Variable QUERY_PORT');
     PlayerCounts::forget();

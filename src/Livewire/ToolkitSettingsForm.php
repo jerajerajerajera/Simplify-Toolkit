@@ -63,6 +63,13 @@ final class ToolkitSettingsForm extends Component implements HasActions, HasSche
     /** The egg whose Edit window is open. */
     public int $editingEgg = 0;
 
+    /**
+     * Counts the Edit windows applied since the last Save, in the browser only (TK-B11). Simplify watches it with
+     * eggCounts: after an action it takes what the server sent as the new starting point, so a choice applied in the
+     * Edit window alone never showed "Changes made" and Simplify's Save never stored it.
+     */
+    public int $eggEdits = 0;
+
     public static function canView(): bool
     {
         return (bool) user()?->can('view settings');
@@ -189,6 +196,8 @@ final class ToolkitSettingsForm extends Component implements HasActions, HasSche
                     return;
                 }
                 $this->eggCounts[$egg] = PlayerCounts::clean($data + PlayerCounts::default());
+                // After Simplify has taken the answer as its starting point: a change it sees, so the bar asks to save.
+                $this->js('setTimeout(() => { $wire.set(\'eggEdits\', ($wire.eggEdits || 0) + 1, false); window.SimplifyUnsaved?.check?.(); }, 250)');
             });
     }
 
