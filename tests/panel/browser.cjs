@@ -8,7 +8,9 @@
 //   title row;
 // - on every screen, nothing of the Settings page or the Plugins page sticks out of the screen (TK-B6, TK-B7: on a
 //   phone the Install buttons and the Minecraft fields did, in a box that is cut off instead of scrolled, so "nothing
-//   scrolls sideways" does not see it).
+//   scrolls sideways" does not see it);
+// - in Simplify settings › Add-ons › Toolkit, an egg's player count chosen in its Edit window shows "Changes made",
+//   and Simplify's Save stores it (TK-B11: Apply alone left no change to save, so the choice was lost).
 // Writes a screenshot per screen to --out. The last line says "All steps passed" or lists the failures.
 // node tests/panel/browser.cjs --base http://127.0.0.1:8001 --urls panel/urls.json --out result
 const fs = require('fs'), path = require('path');
@@ -105,6 +107,7 @@ async function run(browser, viewport) {
   say('the server icon has a label', !m.upload || !!m.iconLabel, { label: m.iconLabel });
   await pluginsPage();
   if (stand === 'phone390') await quickCommands();
+  if (stand === 'd1440') await playerCounts();
   await context.close();
 }
 
@@ -141,6 +144,54 @@ async function quickCommands() {
   if (!m.row) return;
   say('the quick commands keep clear of the console title', !m.title || m.row.top >= m.title.bottom, { row: m.row, title: m.title });
   say('the quick commands sit just above the command line', !!m.line && m.row.bottom <= m.line.top + 1 && m.line.top - m.row.bottom <= 2 && m.row.top >= m.terminal.top, { row: m.row, line: m.line });
+}
+
+// TK-B11: Edit an egg's player count in Simplify settings › Add-ons, Apply, then Simplify's own Save; after a reload the
+// choice is still there. Switches between Off and Automatic, so it never needs a port.
+async function playerCounts() {
+  const settings = (urls.admin || []).find((e) => e.class === 'Simplify\\Core\\Filament\\Admin\\Pages\\Settings');
+  say('the seed has Simplify settings', !!settings);
+  if (!settings) return;
+  const url = settings.url + (settings.url.includes('?') ? '&' : '?') + 'tab=addons&addon=simplify-toolkit';
+  const SEL = '[data-simplify-unsaved*="eggCounts"]';
+  const counts = () => page.evaluate((sel) => {
+    const el = document.querySelector(sel)?.closest('[wire\\:id]');
+    return el && window.Livewire ? JSON.parse(JSON.stringify(window.Livewire.find(el.getAttribute('wire:id')).get('eggCounts'))) : null;
+  }, SEL);
+  await goto(url);
+  await page.waitForSelector(SEL + ' .tk-counts-edit button', { timeout: 15000 }).catch(() => {});
+  const before = await counts();
+  const row = page.locator(SEL + ' .tk-counts tbody tr').filter({ has: page.locator('.tk-counts-edit button') }).first();
+  const name = ((await row.locator('.tk-counts-name').textContent().catch(() => '')) || '').trim();
+  say('Toolkit\'s player counts have an egg to edit', !!before && !!name, { name });
+  if (!before || !name) return;
+  await row.locator('.tk-counts-edit button').click();
+  const modal = page.locator('.fi-modal-window:visible').last();
+  await modal.waitFor({ timeout: 10000 }).catch(() => {});
+  await settle(300);
+  // The protocol through Livewire, as the window's select sets it (a native or a Filament select alike).
+  const want = await page.evaluate(async (sel) => {
+    const wire = window.Livewire.find(document.querySelector(sel).closest('[wire\\:id]').getAttribute('wire:id'));
+    const next = wire.get('mountedActions.0.data.protocol') === 'off' ? 'automatic' : 'off';
+    await wire.set('mountedActions.0.data.protocol', next);
+    return next;
+  }, SEL).catch((e) => say('the Edit window has a protocol', false, { error: String(e.message).slice(0, 200) }));
+  if (!want) return;
+  await settle(300);
+  await modal.locator('.fi-modal-footer button[type="submit"], .fi-modal-footer-actions button').first().click();
+  await settle(1200);
+  await page.screenshot({ path: path.join(out, `${stand}-player-counts.png`) }).catch(() => {});
+  const bar = await page.evaluate(() => { const b = document.querySelector('.s-unsaved'); return !!b && !b.hidden && b.getClientRects().length > 0; });
+  say('Apply in the Edit window shows "Changes made"', bar, { egg: name, protocol: want });
+  if (bar) {
+    await page.click('.s-unsaved .s-unsaved-btn.is-primary');
+    await settle(1500);
+  }
+  await goto(url);
+  await page.waitForSelector(SEL, { timeout: 15000 }).catch(() => {});
+  const after = await counts();
+  const changed = Object.keys(after || {}).filter((key) => (after[key]?.protocol) !== (before[key]?.protocol));
+  say('Simplify\'s Save stores the egg\'s player count', changed.length === 1 && after[changed[0]].protocol === want, { egg: name, want, changed });
 }
 
 (async () => {
