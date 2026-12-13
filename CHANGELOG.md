@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 2.0.0-rc.4
+
 - Fixed: a player count chosen in an egg's Edit window under Simplify settings › Add-ons › Toolkit was not saved. Apply now shows "Changes made", and Simplify's Save stores the choice.
 
 ## 2.0.0-rc.3
