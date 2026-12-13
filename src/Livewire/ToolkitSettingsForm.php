@@ -27,9 +27,9 @@ use Illuminate\Support\HtmlString;
 use Livewire\Attributes\On;
 use Livewire\Component;
 use Simplify\Toolkit\Services\AutomaticBackups;
-use Simplify\Toolkit\Services\Keys;
 use Simplify\Toolkit\Services\CounterPlugins;
 use Simplify\Toolkit\Services\GameKind;
+use Simplify\Toolkit\Services\Keys;
 use Simplify\Toolkit\Services\PlayerCounter;
 use Simplify\Toolkit\Services\PlayerCounts;
 
