@@ -743,7 +743,8 @@ final class ServerSettings extends Page implements HasSchemas
     private function savedNotification(string $title): void
     {
         RestartReminder::mark($this->server());
-        $restart = $this->can(SubuserPermission::ControlRestart);
+        // Restart now only for a server that runs: one that is off loads the change when it starts.
+        $restart = $this->can(SubuserPermission::ControlRestart) && RestartReminder::get($this->server()) !== null;
         Notification::make()->title($title)->body(__('simplify-toolkit::minecraft.restart_help'))->success()
             ->actions($restart ? [Action::make('restart')->label(__('simplify-toolkit::minecraft.restart'))->button()->dispatch('simplify-toolkit-restart')] : [])
             ->send();

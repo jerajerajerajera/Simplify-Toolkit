@@ -443,6 +443,7 @@ step('only OP, kick and ban ask first on the Players page; the other commands ru
     }
 });
 step('a saved change leaves a restart reminder on the card until it is dismissed', function () use ($admin, $paper) {
+    cache()->put("servers.$paper->uuid.status", ContainerStatus::Running, 60);
     Livewire::actingAs($admin)->test(ServerSettings::class)->set('data.game.max_players', 24)->call('save')->assertHasNoErrors();
     // The card's badge reads the same reminder (ToolkitAddon::tileBadges, checked with Simplify further on).
     if (RestartReminder::get($paper) === null) {
@@ -456,15 +457,37 @@ step('a saved change leaves a restart reminder on the card until it is dismissed
     if (RestartReminder::get($paper) !== null) {
         throw new RuntimeException('the reminder stayed');
     }
+    cache()->forget("servers.$paper->uuid.status");
+});
+step('a server that is off or never started shows no Restart needed after a change (TK-B13)', function () use ($admin, $paper) {
+    // Stable check 13-12: a server that was never started showed an orange Restart needed and Restart now; it loads
+    // the change when it starts.
+    cache()->put("servers.$paper->uuid.status", ContainerStatus::Offline, 60);
+    try {
+        session()->forget('filament.notifications');
+        Livewire::actingAs($admin)->test(ServerSettings::class)->set('data.game.max_players', 23)->call('save')->assertHasNoErrors();
+        if (RestartReminder::get($paper) !== null) {
+            throw new RuntimeException('a reminder for a server that is off');
+        }
+        $notes = json_encode(session('filament.notifications', []));
+        if (str_contains((string) $notes, 'simplify-toolkit-restart')) {
+            throw new RuntimeException('Restart now offered for a server that is off');
+        }
+    } finally {
+        cache()->forget("servers.$paper->uuid.status");
+        RestartReminder::forget($paper);
+    }
 });
 step("the choices in the menus of the Settings page show their text, also with Pelican's icon buttons (TK-B8)", function () use ($admin, $paper) {
     // Pelican makes every action an icon button for people with that button style (its default): in a menu that left
-    // six icons without a word. The reminder makes the Restart needed menu show.
+    // six icons without a word. The reminder makes the Restart needed menu show; it is only there while the server runs.
+    cache()->put("servers.$paper->uuid.status", ContainerStatus::Running, 60);
     RestartReminder::mark($paper);
     try {
         $html = Livewire::actingAs($admin)->test(ServerSettings::class)->html();
     } finally {
         RestartReminder::forget($paper);
+        cache()->forget("servers.$paper->uuid.status");
     }
     foreach (['restart.now', 'restart.dismiss', 'toolkit.settings_page.copy_id'] as $key) {
         if (! preg_match('/fi-dropdown-list-item-label[^>]*>\s*'.preg_quote(e(__('simplify-toolkit::'.$key)), '/').'\s*</', $html)) {
@@ -1019,7 +1042,7 @@ step('Pelican\'s Settings and Startup and the former Minecraft page lead to the 
     }
 });
 // Every step must have run: a step that never ran is a failure too.
-$expected = 37;
+$expected = 38;
 if ($passed !== $expected) {
     echo "FAIL $passed of $expected steps passed\n";
     exit(1);

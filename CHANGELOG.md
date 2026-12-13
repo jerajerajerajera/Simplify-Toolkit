@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Fixed: a server that is off or was never started no longer shows "Restart needed" and "Restart now" after a change; it loads the change when it starts.
+- Without Simplify, Toolkit's settings pages now show "Changes made" with Discard and Save too, and ask before you leave with unsaved changes.
 - Fixed: Palworld player counts (REST API and remote console) also find the admin password in another egg variable for it or in the server's own `PalWorldSettings.ini`, not only in `ADMIN_PASSWORD`. Thanks to Markus for the report.
 - Hardening: Palworld's admin password only goes to the node itself, never to an allocation's alias. Every player count only asks on a port that belongs to the server.
 

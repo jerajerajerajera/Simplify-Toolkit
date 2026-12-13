@@ -32,8 +32,15 @@ final class RestartReminder
         return self::all()[$server->uuid] ?? null;
     }
 
+    /**
+     * A change waits for a restart only while the server runs: a server that is off (or never started) loads it at
+     * its next start, so it shows no "Restart needed" and no "Restart now" (stable check, 13-12).
+     */
     public static function mark(Server $server): void
     {
+        if (! self::running($server)) {
+            return;
+        }
         self::change(fn (array $all) => [...$all, $server->uuid => ['since' => time(), 'at' => $all[$server->uuid]['at'] ?? null]]);
     }
 
@@ -47,7 +54,7 @@ final class RestartReminder
             return;
         }
         try {
-            if (! ServerKind::forServer($server)['minecraft'] || $server->retrieveStatus() !== ContainerStatus::Running) {
+            if (! ServerKind::forServer($server)['minecraft'] || ! self::running($server)) {
                 return;
             }
             self::mark($server);
@@ -104,6 +111,18 @@ final class RestartReminder
             } catch (Throwable $error) {
                 report($error);
             }
+        }
+    }
+
+    /** Whether the server runs now; when Wings cannot tell, it counts as running, so no reminder is lost. */
+    public static function running(Server $server): bool
+    {
+        try {
+            return $server->retrieveStatus() === ContainerStatus::Running;
+        } catch (Throwable $error) {
+            report($error);
+
+            return true;
         }
     }
 
