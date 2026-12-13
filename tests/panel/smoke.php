@@ -46,6 +46,8 @@ use Simplify\Toolkit\Livewire\ToolkitSettingsForm;
 use Simplify\Toolkit\Models\ApiKey;
 use Simplify\Toolkit\Models\Package;
 use Simplify\Toolkit\Services\AutomaticBackups;
+use Simplify\Toolkit\Services\CounterPlugins;
+use Simplify\Toolkit\Services\GameKind;
 use Simplify\Toolkit\Services\GameStatus;
 use Simplify\Toolkit\Services\Keys;
 use Simplify\Toolkit\Services\PlayerCounter;
@@ -459,7 +461,7 @@ step('a saved change leaves a restart reminder on the card until it is dismissed
     }
     cache()->forget("servers.$paper->uuid.status");
 });
-step('a server that is off or never started shows no Restart needed after a change (TK-B13)', function () use ($admin, $paper) {
+step('a server that is off or never started shows no Restart needed after a change (TK-B23)', function () use ($admin, $paper) {
     // Stable check 13-12: a server that was never started showed an orange Restart needed and Restart now; it loads
     // the change when it starts.
     cache()->put("servers.$paper->uuid.status", ContainerStatus::Offline, 60);
@@ -1021,7 +1023,211 @@ step('Palworld players are asked, with the admin password, only on a port that i
     PlayerCounts::forget();
     fclose($other);
 });
+step('automatic counts by what the egg is: RedM by its licence variable with the egg\'s maximum, Bedrock the Bedrock way, a Steam game never as Minecraft', function () use ($admin) {
+    $variable = fn (Egg $egg, string $env, string $value) => EggVariable::query()->create([
+        'egg_id' => $egg->id, 'name' => $env, 'description' => 'Smoke', 'env_variable' => $env,
+        'default_value' => $value, 'user_viewable' => true, 'user_editable' => true, 'rules' => ['nullable', 'string'], 'sort' => 1,
+    ]);
+    // TK-B16 and TK-B20: no choice per egg, and the most players from MAX_PLAYERS when the answer gives none.
+    $egg = Egg::factory()->create(['name' => 'Smoke roleplay', 'features' => []]);
+    $variable($egg, 'CFX_LICENSE', '');
+    $variable($egg, 'MAX_PLAYERS', '24');
+    $server = Server::factory()->create(['owner_id' => $admin->id, 'egg_id' => $egg->id]);
+    Http::fake(['*:'.$server->allocation->port.'/dynamic.json' => Http::response(['clients' => 4, 'hostname' => 'x'])]);
+    $info = ServerInfo::for($server);
+    if (GameKind::forServer($server) !== GameKind::FIVEM || ($info['players'] ?? null) !== 4 || ($info['max_players'] ?? null) !== 24) {
+        throw new RuntimeException('RedM is not counted by itself: '.json_encode([GameKind::forServer($server), $info]));
+    }
+    // TK-B13: a Bedrock egg with Minecraft's EULA takes GameStatus' way (kept under its key), not the Java status ping.
+    $bedrock = Server::factory()->create(['owner_id' => $admin->id, 'egg_id' => Egg::factory()->create(['name' => 'GoMint', 'features' => ['eula'], 'tags' => ['minecraft']])->id]);
+    Cache::put('simplify-toolkit.game-status.'.$bedrock->uuid, ['players' => 3, 'max_players' => 10, 'version' => '1.21.40', 'motd' => 'Hi'], 30);
+    $info = ServerInfo::for($bedrock);
+    $embed = array_merge(...array_values(array_filter(event('simplify.embed.server', [$bedrock, true]), 'is_array')));
+    if (GameKind::forServer($bedrock) !== GameKind::BEDROCK || ($info['players'] ?? null) !== 3 || ($embed['players'] ?? null) !== 3) {
+        throw new RuntimeException('a Bedrock server is not asked the Bedrock way: '.json_encode([GameKind::forServer($bedrock), $info, $embed]));
+    }
+    // TK-B14: an egg only tagged minecraft is asked the Java way (the status ping keeps its answer under its own key).
+    $tagged = Server::factory()->create(['owner_id' => $admin->id, 'egg_id' => Egg::factory()->create(['name' => 'Feather', 'features' => [], 'tags' => ['minecraft']])->id]);
+    Cache::put('simplify-toolkit.ping.'.$tagged->uuid, ['players' => 1, 'max_players' => 20, 'version' => '1.21', 'motd' => 'Hi', 'favicon' => '', 'names' => []], 30);
+    if ((ServerInfo::for($tagged)['players'] ?? null) !== 1) {
+        throw new RuntimeException('an egg tagged minecraft is not asked the Java way: '.json_encode(ServerInfo::for($tagged)));
+    }
+    // TK-B15: a Steam game with "forge" in its name.
+    $egg = Egg::factory()->create(['name' => 'Arma Reforger', 'features' => ['steam_disk_space']]);
+    $variable($egg, 'SRCDS_APPID', '1874900');
+    $arma = Server::factory()->create(['owner_id' => $admin->id, 'egg_id' => $egg->id]);
+    if (GameKind::forServer($arma) !== GameKind::STEAM) {
+        throw new RuntimeException('a Steam game is taken for Minecraft: '.GameKind::forServer($arma));
+    }
+});
+step('ARK: Survival Ascended and Factorio: the remote console is asked only on the server\'s own port, with the password from the egg', function () use ($admin) {
+    $other = stream_socket_server('tcp://127.0.0.1:0', $code, $error);
+    $name = (string) stream_socket_get_name($other, false);
+    $port = (int) substr($name, strrpos($name, ':') + 1);
+    $received = function () use ($other): string {
+        $bytes = '';
+        while (($client = @stream_socket_accept($other, 0)) !== false) {
+            stream_set_timeout($client, 1);
+            $bytes .= (string) fread($client, 4096);
+            fclose($client);
+        }
+
+        return $bytes;
+    };
+    $password = 'smoke-console-password';
+    $games = [
+        'Smoke ARK Ascended' => ['SRCDS_APPID' => '2430930', 'RCON_PORT' => (string) $port, 'ARK_ADMIN_PASSWORD' => $password, 'MAX_PLAYERS' => '70'],
+        'Smoke Factorio' => ['FACTORIO_VERSION' => 'latest', 'RCON_ENABLED' => '1', 'RCON_PORT' => (string) $port, 'RCON_PASSWORD' => $password, 'MAX_SLOTS' => '20'],
+        'Smoke Factorio without console' => ['FACTORIO_VERSION' => 'latest', 'RCON_ENABLED' => '0', 'RCON_PORT' => (string) $port, 'RCON_PASSWORD' => $password],
+    ];
+    foreach ($games as $game => $variables) {
+        $egg = Egg::factory()->create(['name' => $game, 'features' => []]);
+        foreach ($variables as $env => $value) {
+            EggVariable::query()->create([
+                'egg_id' => $egg->id, 'name' => $env, 'description' => 'Smoke', 'env_variable' => $env,
+                'default_value' => $value, 'user_viewable' => true, 'user_editable' => true, 'rules' => ['nullable', 'string'], 'sort' => 1,
+            ]);
+        }
+        $server = Server::factory()->create(['owner_id' => $admin->id, 'egg_id' => $egg->id]);
+        Allocation::query()->whereKey($server->allocation_id)->update(['ip' => '127.0.0.1', 'ip_alias' => null]);
+        $server = $server->fresh();
+        // The port is not the server's: nothing is asked and nothing is sent.
+        $answer = GameStatus::get($server);
+        $bytes = $received();
+        if ($answer !== [] || $bytes !== '') {
+            throw new RuntimeException($game.' asked a port that is not the server\'s'.(str_contains($bytes, $password) ? ', with the password' : ''));
+        }
+        // An admin gives the port to the server: now the console is asked, unless the egg has it switched off.
+        $given = Allocation::query()->create(['node_id' => $server->node_id, 'ip' => '127.0.0.1', 'port' => $port, 'server_id' => $server->id]);
+        Cache::forget('simplify-toolkit.game-status.'.$server->uuid);
+        GameStatus::get($server->fresh());
+        $asked = str_contains($received(), $password);
+        if ($asked !== (($variables['RCON_ENABLED'] ?? '1') === '1')) {
+            throw new RuntimeException($game.($asked ? ' asked a console that is switched off' : ' did not ask the console on the server\'s own port'));
+        }
+        // Straight in the table: Pelican's model refuses to delete an allocation that a server has.
+        Allocation::query()->whereKey($given->id)->toBase()->delete();
+    }
+    fclose($other);
+});
 // Last of all: a page visit boots a fresh panel, which drops the stand-ins the steps above bind.
+step('a player counter of another plugin: used by itself for an egg Toolkit cannot count, chosen or switched off per egg, and its answer is cleaned', function () use ($admin) {
+    $egg = Egg::factory()->create(['name' => 'Smoke Dragonwilds', 'features' => []]);
+    EggVariable::query()->create([
+        'egg_id' => $egg->id, 'name' => 'Max players', 'description' => 'Smoke', 'env_variable' => 'MAX_PLAYERS',
+        'default_value' => '6', 'user_viewable' => true, 'user_editable' => true, 'rules' => ['nullable', 'string'], 'sort' => 1,
+    ]);
+    $server = Server::factory()->create(['owner_id' => $admin->id, 'egg_id' => $egg->id]);
+    $id = (string) $egg->id;
+    // What another plugin registers: one object with four methods, tagged in the container. It needs nothing of Toolkit.
+    $counter = new class
+    {
+        public mixed $answer = [];
+
+        public int $asked = 0;
+
+        public int $eggId = 0;
+
+        public function id(): string
+        {
+            return 'smoke-counter';
+        }
+
+        public function label(): string
+        {
+            return 'Smoke Query';
+        }
+
+        public function supports(Server $server): bool
+        {
+            return (int) $server->egg_id === $this->eggId;
+        }
+
+        /** @return array<string, mixed> */
+        public function count(Server $server): array
+        {
+            $this->asked++;
+            if ($this->answer === 'throw') {
+                throw new RuntimeException('the counter broke');
+            }
+
+            return $this->answer;
+        }
+    };
+    $counter->eggId = (int) $egg->id;
+    app()->instance('smoke.player-counter', $counter);
+    app()->tag(['smoke.player-counter'], CounterPlugins::TAG);
+    CounterPlugins::forget();
+    $key = 'simplify-toolkit.game-status.'.$server->uuid;
+    $ask = function (mixed $answer) use ($counter, $server, $key): array {
+        $counter->answer = $answer;
+        Cache::forget($key);
+
+        return ServerInfo::for($server);
+    };
+    if (GameKind::forServer($server) !== '' || array_keys(CounterPlugins::all()) !== ['smoke-counter']) {
+        throw new RuntimeException('the counter is not registered, or Toolkit counts this egg itself: '.json_encode([GameKind::forServer($server), array_keys(CounterPlugins::all())]));
+    }
+    // By itself, without a choice: the count with the most players the game gave, and names never on the card.
+    $info = $ask(['online' => true, 'players' => 3, 'max' => 8, 'names' => ['Anna', "Bob\x07§c"], 'version' => "1.2\n§a"]);
+    if ($info !== ['players' => 3, 'max_players' => 8, 'version' => '1.2'] || (Cache::get($key)['names'] ?? null) !== ['Anna', 'Bob']) {
+        throw new RuntimeException('the counter is not used by itself, or its answer is not cleaned: '.json_encode([$info, Cache::get($key)]));
+    }
+    if (array_key_exists('names', (array) (event('simplify.embed.server', [$server, true])[0] ?? [])) || str_contains((string) json_encode(event('simplify.embed.server', [$server, true])), 'Anna')) {
+        throw new RuntimeException('player names reach the public server list');
+    }
+    // No maximum from the game: the egg's own (MAX_PLAYERS), and none at all when the egg has none either.
+    if ($ask(['online' => true, 'players' => 2, 'max' => null]) !== ['players' => 2, 'max_players' => 6]) {
+        throw new RuntimeException('the most players is not taken from the egg: '.json_encode(ServerInfo::for($server)));
+    }
+    // The game says it is offline: no count, asked again after 30 seconds. No valid response or an error: no count.
+    $asked = $counter->asked;
+    foreach ([['online' => false], [], 'throw', ['online' => true, 'players' => '3'], ['players' => -1, 'online' => true]] as $answer) {
+        if ($ask($answer) !== [] || Cache::get($key) !== []) {
+            throw new RuntimeException('an answer without a count still shows one: '.json_encode([$answer, ServerInfo::for($server), Cache::get($key)]));
+        }
+    }
+    ServerInfo::for($server);
+    if ($counter->asked !== $asked + 5) {
+        throw new RuntimeException('the answer is not kept: asked '.($counter->asked - $asked).' times for 5 answers');
+    }
+    // The settings: the counter is named, the egg's row says it comes from the plugin, and Edit offers it.
+    $form = Livewire::actingAs($admin)->test(ToolkitSettingsForm::class)
+        ->assertSee(__('simplify-toolkit::counts.counter_plugins', ['names' => 'Smoke Query']))
+        ->assertSee(__('simplify-toolkit::counts.from_plugin'))->assertSee(__('simplify-toolkit::counts.plugin_port'));
+    $row = collect($form->instance()->playerCountRows())->firstWhere('id', (int) $egg->id);
+    if (($row['protocol'] ?? '') !== 'Smoke Query' || ($row['note'] ?? '') !== __('simplify-toolkit::counts.from_plugin')) {
+        throw new RuntimeException('the row of an egg the counter counts by itself does not name it: '.json_encode($row));
+    }
+    // Switched off for the egg: nothing is asked.
+    $form->mountAction('editEgg', ['egg' => $egg->id])->set('mountedActions.0.data.protocol', 'off')->callMountedAction()->assertHasNoActionErrors()->call('save')->assertHasNoErrors();
+    PlayerCounts::forget();
+    $asked = $counter->asked;
+    if ($ask(['online' => true, 'players' => 3, 'max' => 8]) !== [] || $counter->asked !== $asked) {
+        throw new RuntimeException('an egg switched off is still counted by the plugin');
+    }
+    // Chosen for an egg the counter does not claim itself: the admin's choice is asked.
+    $counter->eggId = 0;
+    $form->mountAction('editEgg', ['egg' => $egg->id])->set('mountedActions.0.data.protocol', CounterPlugins::PREFIX.'smoke-counter')
+        ->callMountedAction()->assertHasNoActionErrors()->call('save')->assertHasNoErrors();
+    PlayerCounts::forget();
+    if (PlayerCounts::forEgg($egg->id)['protocol'] !== 'plugin:smoke-counter' || $ask(['online' => true, 'players' => 1, 'max' => 4]) !== ['players' => 1, 'max_players' => 4]) {
+        throw new RuntimeException('the chosen counter is not asked: '.json_encode([PlayerCounts::forEgg($egg->id), ServerInfo::for($server)]));
+    }
+    // The plugin is removed: the egg counts automatically again, and the settings open without it.
+    app()->instance('smoke.player-counter', new stdClass);
+    CounterPlugins::forget();
+    Cache::forget($key);
+    if (CounterPlugins::all() !== [] || ServerInfo::for($server) !== []) {
+        throw new RuntimeException('a counter that is gone still counts');
+    }
+    $row = collect(Livewire::actingAs($admin)->test(ToolkitSettingsForm::class)->assertDontSee('Smoke Query')->instance()->playerCountRows())->firstWhere('id', (int) $egg->id);
+    if (($row['note'] ?? '') !== __('simplify-toolkit::counts.automatic_note')) {
+        throw new RuntimeException('the row of an egg whose counter is gone is not automatic: '.json_encode($row));
+    }
+    PlayerCounts::save([$id => PlayerCounts::default()], true);
+    PlayerCounts::forget();
+});
 step('Pelican\'s Settings and Startup and the former Minecraft page lead to the right section of the Settings page', function () use ($admin, $paper) {
     $target = ServerSettings::getUrl(panel: 'server', tenant: $paper);
     $pages = [
@@ -1042,7 +1248,7 @@ step('Pelican\'s Settings and Startup and the former Minecraft page lead to the 
     }
 });
 // Every step must have run: a step that never ran is a failure too.
-$expected = 38;
+$expected = 41;
 if ($passed !== $expected) {
     echo "FAIL $passed of $expected steps passed\n";
     exit(1);

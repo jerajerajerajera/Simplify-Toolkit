@@ -38,8 +38,18 @@ final class ServerKind
         if (preg_match('/bedrock|pocketmine|nukkit|geyser/', $egg) === 1) {
             return $none;
         }
-        $named = preg_match('/minecraft|vanilla|paper|purpur|folia|spigot|bukkit|velocity|waterfall|bungee|forge|fabric|quilt|modrinth|curseforge|ftb|feed the beast|technic|tekkit|sponge/', $egg) === 1;
-        if (! $named && ! in_array('eula', $features, true)) {
+        $eula = in_array('eula', $features, true);
+        // A game installed with SteamCMD is never Minecraft, whatever its name holds (TK-B22: "Arma Reforger").
+        if (! $eula && (trim($variables['SRCDS_APPID'] ?? '') !== '' || in_array('steam_disk_space', $features, true))) {
+            return $none;
+        }
+        $named = preg_match('/minecraft|paper|purpur|folia|spigot|bukkit|velocity|waterfall|bungee|neoforge|curseforge|spongeforge|fabric|quilt|modrinth|ftb|feed the beast|technic|tekkit|sponge/', $egg) === 1;
+        // "forge" and "vanilla" are in other names too (Forgejo, Citadel: Forged with Fire, Terraria Vanilla): as a word
+        // of its own, or with something of Minecraft in the egg (TK-B22).
+        if (! $named && preg_match('/forge|vanilla/', $egg) === 1) {
+            $named = isset($variables['SERVER_JARFILE']) || (preg_match('/\b(forge|vanilla)\b/', $egg) === 1 && ! str_contains($egg, 'terraria'));
+        }
+        if (! $named && ! $eula) {
             return $none;
         }
 

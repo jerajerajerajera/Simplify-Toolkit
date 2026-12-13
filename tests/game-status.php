@@ -9,6 +9,7 @@ require __DIR__.'/../src/Services/SourceRcon.php';
 require __DIR__.'/../src/Services/StatusPing.php';
 require __DIR__.'/../src/Services/GameStatus.php';
 require __DIR__.'/../src/Services/BedrockQuery.php';
+require __DIR__.'/../src/Services/CounterPlugins.php';
 require __DIR__.'/../src/Services/PlayerCounts.php';
 
 use Simplify\Toolkit\Services\BedrockQuery;

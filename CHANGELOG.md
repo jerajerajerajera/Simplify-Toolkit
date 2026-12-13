@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- New: other plugins can bring a player counter for games Toolkit cannot ask itself. Such a counter is used by itself for the eggs it knows; under Player counts an admin can choose it or switch it off per egg. A count without a most-players number is accepted. Thanks to Markus for the idea.
+- For developers: how to register a player counter is in `docs/player-count-providers.md` (tag `simplify.toolkit.player-counts`).
+- Player counts work by themselves for more eggs, without a choice per egg: Minecraft Bedrock (also GoMint and Waterdog PE), FiveM and RedM, Minecraft eggs known only by their `minecraft` tag, Purpur with Geyser, and Source or GoldSrc games without a Steam app id in their egg (Garry's Mod - Reworked).
+- New: players of ARK: Survival Ascended and Factorio, from the game's remote console with the password from the egg's variables. As with Palworld, the question only goes to the remote console port when that port belongs to the server, and only to the node itself. Factorio is only asked while the egg has its remote console on.
+- Fixed: Steam games with their query port in `QPORT` or `UPDATE_PORT` (and Avorion) are found; Steam games with "forge" in their name (Arma Reforger, Citadel: Forged with Fire) are asked Steam's way.
+- Fixed: Valheim with crossplay shows no player count instead of a wrong 0. The most players comes from the egg's variable when the game gives none or a wrong one (The Front, Rust above 255, FiveM).
+- Faster: the address and port that answered are asked first the next time.
+- Fixed: Arma Reforger, Citadel: Forged with Fire, Forgejo and Terraria Vanilla no longer get Toolkit's Minecraft pages; "forge" and "vanilla" in an egg's name only count for Minecraft eggs.
 - Fixed: a server that is off or was never started no longer shows "Restart needed" and "Restart now" after a change; it loads the change when it starts.
 - Without Simplify, Toolkit's settings pages now show "Changes made" with Discard and Save too, and ask before you leave with unsaved changes.
 - Fixed: Palworld player counts (REST API and remote console) also find the admin password in another egg variable for it or in the server's own `PalWorldSettings.ini`, not only in `ADMIN_PASSWORD`. Thanks to Markus for the report.

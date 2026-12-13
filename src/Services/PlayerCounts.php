@@ -114,7 +114,7 @@ final class PlayerCounts
         $variable = (string) ($choice['port_variable'] ?? '');
 
         return [
-            'protocol' => isset(self::PROTOCOLS[$protocol]) || $protocol === self::OFF ? $protocol : self::AUTOMATIC,
+            'protocol' => isset(self::PROTOCOLS[$protocol]) || $protocol === self::OFF || CounterPlugins::isChoice($protocol) ? $protocol : self::AUTOMATIC,
             'port' => in_array($port, self::PORTS, true) ? $port : 'game',
             'port_offset' => min(65534, max(1, (int) ($choice['port_offset'] ?? 1))),
             'port_variable' => preg_match('/^[A-Za-z0-9_]{1,191}$/', $variable) === 1 ? $variable : '',
@@ -137,6 +137,12 @@ final class PlayerCounts
         };
 
         return $port > 0 && $port < 65536 ? $port : $gamePort;
+    }
+
+    /** Whether the protocol asks a port the admin chooses: not Automatic, Off or another plugin's counter. */
+    public static function hasPort(string $protocol): bool
+    {
+        return isset(self::PROTOCOLS[$protocol]);
     }
 
     /** For tests: forget what was read from the database. */

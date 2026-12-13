@@ -51,9 +51,11 @@ the [Simplify](https://github.com/jerajerajerajera/Simplify) core. New tools are
 ### Player counts
 
 - Players on Simplify's server cards for Minecraft (Java and Bedrock), Steam games such as Valheim, Enshrouded and
-  V Rising, FiveM/RedM and Palworld.
+  V Rising, FiveM/RedM, Palworld, ARK: Survival Ascended and Factorio, found by what the egg is.
 - Per egg: the protocol and the query port (the game port, the game port plus a number, or an egg variable), or Off.
   With Boy132's Player Counter installed, its count is used.
+- Other plugins can bring their own player counter for games Toolkit cannot ask itself. It is used by itself for
+  the eggs it knows, and can be chosen or switched off per egg ([for plugin makers](docs/player-count-providers.md)).
 
 ### Console
 
@@ -103,6 +105,19 @@ Four parts are meant to be used by other add-ons, behind `class_exists()`, and k
   `Keys::get(Keys::CURSEFORGE, ?User $user): ?string` gives only that person's own key, `null` without one (without
   a user: the panel's key).
 
+## For other plugins: player counters
+
+Any Pelican plugin can count the players of a game Toolkit cannot ask itself and hand the result to Toolkit, without
+depending on Toolkit. Tag one object `simplify.toolkit.player-counts`
+(`Simplify\Toolkit\Services\CounterPlugins::TAG`) with `id(): string`, `label(): string`,
+`supports(Server $server): bool` (no network request) and `count(Server $server): array`. The answer holds `online`
+(bool), `players` (int), `max` (int or null), and optionally `names` and `version`: `online` false when the game says
+it is offline, `[]` when there was no valid response. Toolkit keeps the answer, cleans it, and lets an admin choose
+the counter or switch it off per egg. Names are accepted and shown nowhere yet.
+
+The full description with an example is in [docs/player-count-providers.md](docs/player-count-providers.md). The tag,
+the methods and the keys of the answer keep their meaning.
+
 ## Install
 
 Install Simplify Toolkit from the [Pelican Hub](https://pelican.dev). Updates come from the Hub only.
@@ -130,10 +145,19 @@ API: the admin password never goes to a port that is not the server's. The admin
 `ADMIN_PASSWORD` (or another variable named for it, such as `SRV_ADMIN_PW`), else `AdminPassword` in the server's own
 `Pal/Saved/Config/*/PalWorldSettings.ini`, read through Wings at most every ten minutes. Nothing leaves the panel and the game servers;
 a game that does not answer is asked again after two minutes.
+Which count fits is read from the egg: its Steam app id, tags, features and variables, and its name last. Bedrock
+servers are asked Bedrock's own ping and FiveM and RedM their `/dynamic.json`, both on the game's port. ARK: Survival
+Ascended (`ListPlayers`) and Factorio (`/players online count`, only while the egg's `RCON_ENABLED` is on) are asked on
+their remote console with the password from the egg (`ARK_ADMIN_PASSWORD`, `RCON_PASSWORD`), under the same rules as
+Palworld: only on `RCON_PORT` when that port is the server's own, only on the node itself, never on an alias, and the
+password is never shown, stored or logged. Where a game's answer is known to be wrong, Toolkit corrects it: Valheim
+with crossplay shows no count, and the most players comes from the egg's variable when the answer has none.
 Under Simplify › Toolkit › Player counts an admin can choose per egg the protocol (Minecraft Java or Bedrock, Steam,
 FiveM/RedM, Palworld's REST API or remote console, or Off) and the query port (the game port, the game port plus a
 number, or an egg variable). With Boy132's [Player Counter](https://pelican.dev/plugins/player-counter) installed,
 an egg that has a game query there takes its count from Player Counter.
+A player counter that another plugin registers is called inside the panel with the server it should count; Toolkit
+gives it no password or other secret, and what that plugin sends where is described by that plugin.
 
 Installing a plugin or mod asks Wings to download the file itself, only from `cdn.modrinth.com`,
 `hangarcdn.papermc.io`, `api.spiget.org`, `edge.forgecdn.net` or `mediafilez.forgecdn.net`. A plugin that the site
