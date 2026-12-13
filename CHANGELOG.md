@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 2.0.0-rc.5
+
 - New: other plugins can bring a player counter for games Toolkit cannot ask itself. Such a counter is used by itself for the eggs it knows; under Player counts an admin can choose it or switch it off per egg. A count without a most-players number is accepted. Thanks to Markus for the idea.
 - For developers: how to register a player counter is in `docs/player-count-providers.md` (tag `simplify.toolkit.player-counts`).
 - Player counts work by themselves for more eggs, without a choice per egg: Minecraft Bedrock (also GoMint and Waterdog PE), FiveM and RedM, Minecraft eggs known only by their `minecraft` tag, Purpur with Geyser, and Source or GoldSrc games without a Steam app id in their egg (Garry's Mod - Reworked).
