@@ -258,7 +258,10 @@ final class GameStatus
      */
     private static function ownPorts(Server $server): array
     {
-        return array_values(array_map('intval', $server->allocations()->pluck('port')->all()));
+        $ports = array_map('intval', $server->allocations()->pluck('port')->all());
+        $ports[] = (int) $server->allocation?->port;
+
+        return array_values(array_unique($ports));
     }
 
     /**
