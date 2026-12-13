@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Fixed: Palworld player counts (REST API and remote console) also find the admin password in another egg variable for it or in the server's own `PalWorldSettings.ini`, not only in `ADMIN_PASSWORD`. Thanks to Markus for the report.
+
 ## 2.0.0-rc.4
 
 - Fixed: a player count chosen in an egg's Edit window under Simplify settings › Add-ons › Toolkit was not saved. Apply now shows "Changes made", and Simplify's Save stores the choice.

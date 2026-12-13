@@ -55,6 +55,16 @@ check(PlayerCounts::port(['port' => 'game', 'port_offset' => 1, 'port_variable' 
     && PlayerCounts::port(['port' => 'variable', 'port_offset' => 1, 'port_variable' => 'QUERY_PORT'], 15636, ['QUERY_PORT' => '']) === 15636, 'the query port: game port, plus a distance, from a variable, and the game port when that holds none');
 check(GameStatus::fivem(['clients' => 4, 'sv_maxclients' => '48', 'hostname' => 'x']) === ['players' => 4, 'max_players' => 48, 'version' => ''] && GameStatus::fivem([]) === [], 'FiveM\'s dynamic.json');
 check(GameStatus::palworldRest(['currentplayernum' => 2, 'maxplayernum' => 32]) === ['players' => 2, 'max_players' => 32, 'version' => ''] && GameStatus::palworldRest(['error' => 'x']) === [], 'Palworld\'s REST API metrics');
+// TK-B12: Palworld's admin password from another egg variable, or from the server's PalWorldSettings.ini.
+check(GameStatus::palworldPasswordFrom(['ADMIN_PASSWORD' => 'a1', 'SRV_ADMIN_PW' => 'b2']) === 'a1'
+    && GameStatus::palworldPasswordFrom(['ADMIN_PASSWORD' => '', 'SRV_ADMIN_PW' => 'b2', 'SERVER_PASSWORD' => 'c3']) === 'b2'
+    && GameStatus::palworldPasswordFrom(['ADMIN_PASS' => 'd4']) === 'd4'
+    && GameStatus::palworldPasswordFrom(['SERVER_PASSWORD' => 'c3', 'RCON_PORT' => '25575']) === '', 'the admin password from an egg variable, never the join password');
+$ini = "[/Script/Pal.PalGameWorldSettings]\nOptionSettings=(Difficulty=None,ServerPassword=\"join, me\",AdminPassword=\"t3st,adm\\\"in\",RCONEnabled=True,RESTAPIEnabled=True)\n";
+check(GameStatus::palworldIniPassword($ini) === 't3st,adm"in', 'AdminPassword from PalWorldSettings.ini, with a comma and a quote: '.json_encode(GameStatus::palworldIniPassword($ini)));
+check(GameStatus::palworldIniPassword('OptionSettings=(AdminPassword=plain,RCONEnabled=True)') === 'plain'
+    && GameStatus::palworldIniPassword('OptionSettings=(AdminPassword="",RCONEnabled=True)') === ''
+    && GameStatus::palworldIniPassword('OptionSettings=(ServerPassword="x")') === '' && GameStatus::palworldIniPassword('') === '', 'AdminPassword unquoted, empty or missing');
 
 /** A Bedrock server's unconnected pong. */
 function pong(string $text): string

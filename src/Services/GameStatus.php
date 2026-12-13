@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace Simplify\Toolkit\Services;
 
 use App\Models\Server;
+use App\Repositories\Daemon\DaemonFileRepository;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Http;
 use Throwable;
 
@@ -23,6 +25,9 @@ final class GameStatus
 
     /** The protocols that send the server's admin password along with the question. */
     private const WITH_PASSWORD = ['palworld_rest', 'palworld_rcon'];
+
+    /** Palworld's own settings file, where the server takes AdminPassword from when no egg variable gives it (TK-B12). */
+    public const PALWORLD_SETTINGS = ['/Pal/Saved/Config/LinuxServer/PalWorldSettings.ini', '/Pal/Saved/Config/WindowsServer/PalWorldSettings.ini'];
 
     /**
      * Toolkit's own automatic count for a Steam egg that is not Minecraft: Steam's server query, or Palworld's remote
@@ -47,7 +52,7 @@ final class GameStatus
                 return SteamQuery::ask($hosts, self::queryPorts($allocation->port, $variables));
             }
 
-            return self::isOwnPort($server, (int) ($variables['RCON_PORT'] ?? 0)) ? self::palworld($hosts, $variables) : [];
+            return self::isOwnPort($server, (int) ($variables['RCON_PORT'] ?? 0)) ? self::palworld($hosts, self::withPalworldPassword($server, $variables)) : [];
         });
     }
 
@@ -75,8 +80,11 @@ final class GameStatus
         return self::kept($server, function () use ($server, $allocation, $choice): array {
             $variables = self::variables($server);
             $port = PlayerCounts::port($choice, $allocation->port, $variables);
-            if (in_array($choice['protocol'], self::WITH_PASSWORD, true) && ! self::isOwnPort($server, $port)) {
-                return [];
+            if (in_array($choice['protocol'], self::WITH_PASSWORD, true)) {
+                if (! self::isOwnPort($server, $port)) {
+                    return [];
+                }
+                $variables = self::withPalworldPassword($server, $variables);
             }
 
             return self::ask($choice['protocol'], self::hosts($server), $port, $variables);
@@ -163,6 +171,79 @@ final class GameStatus
         }
 
         return $variables;
+    }
+
+    /**
+     * The egg variables with ADMIN_PASSWORD filled in for Palworld (TK-B12): the egg's ADMIN_PASSWORD, else another
+     * variable that holds the admin password (eggs name it differently), else AdminPassword from the server's own
+     * PalWorldSettings.ini, read through Wings. The file is read at most every ten minutes and kept encrypted. The
+     * password is never shown or written to a log.
+     *
+     * @param  array<string, string>  $variables
+     * @return array<string, string>
+     */
+    private static function withPalworldPassword(Server $server, array $variables): array
+    {
+        $password = self::palworldPasswordFrom($variables);
+        if ($password === '') {
+            $key = 'simplify-toolkit.palworld-password.'.$server->uuid;
+            $kept = Cache::get($key);
+            if (is_string($kept)) {
+                $password = (string) rescue(fn () => Crypt::decryptString($kept), '', false);
+            } else {
+                $password = self::palworldPasswordOnServer($server);
+                Cache::put($key, Crypt::encryptString($password), 600);
+            }
+        }
+
+        return ['ADMIN_PASSWORD' => $password] + $variables;
+    }
+
+    /**
+     * The admin password among the egg variables: ADMIN_PASSWORD, else a variable whose name says admin password
+     * (ADMIN_PASS, SRV_ADMIN_PW, SERVER_ADMIN_PASSWORD, …). '' when none is filled in.
+     *
+     * @param  array<string, string>  $variables
+     */
+    public static function palworldPasswordFrom(array $variables): string
+    {
+        if (($variables['ADMIN_PASSWORD'] ?? '') !== '') {
+            return $variables['ADMIN_PASSWORD'];
+        }
+        ksort($variables);
+        foreach ($variables as $name => $value) {
+            if ($value !== '' && preg_match('/ADMIN_?(PASS|PASSWORD|PW|PWD)$/i', (string) $name) === 1) {
+                return $value;
+            }
+        }
+
+        return '';
+    }
+
+    private static function palworldPasswordOnServer(Server $server): string
+    {
+        foreach (self::PALWORLD_SETTINGS as $path) {
+            try {
+                $password = self::palworldIniPassword(app(DaemonFileRepository::class)->setServer($server)->getContent($path, 262144));
+            } catch (Throwable) {
+                continue;
+            }
+            if ($password !== '') {
+                return $password;
+            }
+        }
+
+        return '';
+    }
+
+    /** AdminPassword from PalWorldSettings.ini: OptionSettings=(…,AdminPassword="…",…). '' when it is not set. */
+    public static function palworldIniPassword(string $ini): string
+    {
+        if (preg_match('/[(,]\s*AdminPassword\s*=\s*(?:"((?:[^"\\\\]|\\\\.)*)"|([^,)\s]*))/i', $ini, $match) !== 1) {
+            return '';
+        }
+
+        return ($match[1] ?? '') !== '' ? str_replace(['\\"', '\\\\'], ['"', '\\'], $match[1]) : (string) ($match[2] ?? '');
     }
 
     /**
