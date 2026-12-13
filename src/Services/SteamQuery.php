@@ -26,21 +26,34 @@ final class SteamQuery
      */
     public static function ask(array $hosts, array $ports, float $seconds = 1.5): array
     {
+        return self::askAt($hosts, $ports, $seconds)['answer'];
+    }
+
+    /**
+     * As ask(), with the host and the port that answered, so the caller can ask those first the next time.
+     *
+     * @param  list<string>  $hosts
+     * @param  list<int>  $ports
+     * @return array{answer: array{players: int, max_players: int, version: string}|array{}, host: string, port: int}
+     */
+    public static function askAt(array $hosts, array $ports, float $seconds = 1.5): array
+    {
+        $none = ['answer' => [], 'host' => '', 'port' => 0];
         $until = microtime(true) + $seconds;
         foreach ($ports as $port) {
             foreach ($hosts as $host) {
                 $left = $until - microtime(true);
                 if ($left <= 0) {
-                    return [];
+                    return $none;
                 }
                 $answer = self::once($host, $port, min(0.5, $left));
                 if ($answer !== []) {
-                    return $answer;
+                    return ['answer' => $answer, 'host' => $host, 'port' => $port];
                 }
             }
         }
 
-        return [];
+        return $none;
     }
 
     /** @return array{players: int, max_players: int, version: string}|array{} */

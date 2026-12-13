@@ -51,7 +51,7 @@ the [Simplify](https://github.com/jerajerajerajera/Simplify) core. New tools are
 ### Player counts
 
 - Players on Simplify's server cards for Minecraft (Java and Bedrock), Steam games such as Valheim, Enshrouded and
-  V Rising, FiveM/RedM and Palworld.
+  V Rising, FiveM/RedM, Palworld, ARK: Survival Ascended and Factorio, found by what the egg is.
 - Per egg: the protocol and the query port (the game port, the game port plus a number, or an egg variable), or Off.
   With Boy132's Player Counter installed, its count is used.
 
@@ -130,6 +130,13 @@ API: the admin password never goes to a port that is not the server's. The admin
 `ADMIN_PASSWORD` (or another variable named for it, such as `SRV_ADMIN_PW`), else `AdminPassword` in the server's own
 `Pal/Saved/Config/*/PalWorldSettings.ini`, read through Wings at most every ten minutes. Nothing leaves the panel and the game servers;
 a game that does not answer is asked again after two minutes.
+Which count fits is read from the egg: its Steam app id, tags, features and variables, and its name last. Bedrock
+servers are asked Bedrock's own ping and FiveM and RedM their `/dynamic.json`, both on the game's port. ARK: Survival
+Ascended (`ListPlayers`) and Factorio (`/players online count`, only while the egg's `RCON_ENABLED` is on) are asked on
+their remote console with the password from the egg (`ARK_ADMIN_PASSWORD`, `RCON_PASSWORD`), under the same rules as
+Palworld: only on `RCON_PORT` when that port is the server's own, only on the node itself, never on an alias, and the
+password is never shown, stored or logged. Where a game's answer is known to be wrong, Toolkit corrects it: Valheim
+with crossplay shows no count, and the most players comes from the egg's variable when the answer has none.
 Under Simplify › Toolkit › Player counts an admin can choose per egg the protocol (Minecraft Java or Bedrock, Steam,
 FiveM/RedM, Palworld's REST API or remote console, or Off) and the query port (the game port, the game port plus a
 number, or an egg variable). With Boy132's [Player Counter](https://pelican.dev/plugins/player-counter) installed,
