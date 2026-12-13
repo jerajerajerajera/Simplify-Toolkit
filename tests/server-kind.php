@@ -36,6 +36,16 @@ check(! kind('Rust')['minecraft'] && ! kind('Terraria', ['pid_limit'])['minecraf
 check(kind('My own server', ['eula'])['minecraft'], 'any egg with the "eula" feature is Minecraft');
 check(kind('Paper', [], ['MINECRAFT_VERSION' => '1.21; rm -rf'])['version'] === '', 'a strange version is ignored');
 
+// TK-B22: "forge" and "vanilla" in the name of another game or program do not make it Minecraft.
+foreach ([['Arma Reforger', ['steam_disk_space'], ['SRCDS_APPID' => '1874900']], ['Citadel: Forged with Fire', [], ['SRCDS_APPID' => '489650']],
+    ['Forgejo', [], ['FORGEJO_VERSION' => 'latest']], ['Terraria Vanilla', [], ['TERRARIA_VERSION' => 'latest']]] as [$name, $features, $variables]) {
+    check(! ServerKind::of($name, $features, $variables)['minecraft'], "TK-B22 $name is not Minecraft");
+}
+foreach ([['Forge Minecraft', ['eula'], []], ['Forge', [], []], ['Vanilla', [], []], ['NeoForge', [], []], ['SpongeForge', [], []], ['CurseForge Generic', [], []],
+    ['VanillaCord', [], ['SERVER_JARFILE' => 'server.jar']], ['Vanilla Minecraft', ['eula'], []]] as [$name, $features, $variables]) {
+    check(ServerKind::of($name, $features, $variables)['minecraft'], "TK-B22 $name is still Minecraft");
+}
+check(ServerKind::of('Forge', [], [])['loader'] === 'forge' && ServerKind::of('NeoForge', [], [])['loader'] === 'neoforge', 'TK-B22 the loader is still read from the name');
 if ($failures) {
     echo "FAIL server kind:\n  ".implode("\n  ", $failures)."\n";
     exit(1);

@@ -7,6 +7,7 @@
 - Fixed: Steam games with their query port in `QPORT` or `UPDATE_PORT` (and Avorion) are found; Steam games with "forge" in their name (Arma Reforger, Citadel: Forged with Fire) are asked Steam's way.
 - Fixed: Valheim with crossplay shows no player count instead of a wrong 0. The most players comes from the egg's variable when the game gives none or a wrong one (The Front, Rust above 255, FiveM).
 - Faster: the address and port that answered are asked first the next time.
+- Fixed: Arma Reforger, Citadel: Forged with Fire, Forgejo and Terraria Vanilla no longer get Toolkit's Minecraft pages; "forge" and "vanilla" in an egg's name only count for Minecraft eggs.
 - Fixed: Palworld player counts (REST API and remote console) also find the admin password in another egg variable for it or in the server's own `PalWorldSettings.ini`, not only in `ADMIN_PASSWORD`. Thanks to Markus for the report.
 - Hardening: Palworld's admin password only goes to the node itself, never to an allocation's alias. Every player count only asks on a port that belongs to the server.
 
