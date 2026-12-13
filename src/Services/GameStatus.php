@@ -33,7 +33,7 @@ final class GameStatus
      * (Bedrock), FiveM's and RedM's own answer, Steam's server query, or the remote console of Palworld, ARK: Survival
      * Ascended and Factorio. [] for any other egg, and while the server does not answer.
      *
-     * @return array{players: int, max_players: int, version: string, motd?: string, favicon?: string}|array{}
+     * @return array{players: int, max_players: int|null, version: string, motd?: string, favicon?: string}|array{}
      */
     public static function get(Server $server): array
     {
@@ -44,7 +44,10 @@ final class GameStatus
         $variables = self::variables($server);
         $kind = GameKind::forServer($server);
         if ($kind === '') {
-            return [];
+            // A game Toolkit cannot ask itself: another plugin's counter that knows the server, when there is one.
+            $counter = CounterPlugins::for($server);
+
+            return $counter === null ? [] : self::kept($server, fn (): array => GameKind::settle(CounterPlugins::ask($counter, $server), $variables));
         }
         if ($kind === GameKind::JAVA) {
             // The status ping keeps its own answer.
@@ -128,7 +131,7 @@ final class GameStatus
      * the protocol and query port set under Simplify › Toolkit › Player counts ([] while it does not answer, and for
      * "Off"). Null when the egg is automatic, so the caller counts as before.
      *
-     * @return array{players: int, max_players: int, version: string, motd?: string, favicon?: string}|array{}|null
+     * @return array{players: int, max_players: int|null, version: string, motd?: string, favicon?: string}|array{}|null
      */
     public static function chosen(Server $server): ?array
     {
@@ -136,6 +139,13 @@ final class GameStatus
             return self::kept($server, fn (): array => PlayerCounter::get($server) ?? []);
         }
         $choice = PlayerCounts::forEgg((int) $server->egg_id);
+        if (CounterPlugins::isChoice($choice['protocol'])) {
+            // Another plugin's counter, chosen for the egg. When that plugin is gone the egg is automatic again.
+            $counter = CounterPlugins::named($choice['protocol']);
+
+            return $counter === null ? null
+                : self::kept($server, fn (): array => GameKind::settle(CounterPlugins::ask($counter, $server), self::variables($server)));
+        }
         if ($choice['protocol'] === PlayerCounts::AUTOMATIC) {
             return null;
         }
@@ -363,7 +373,8 @@ final class GameStatus
 
     /**
      * An answer is kept 30 seconds; no answer is kept two minutes, so a game that never answers does not slow down
-     * every page that lists it.
+     * every page that lists it. "Offline" from another plugin's counter (['online' => false]) is an answer too: no
+     * count, asked again after 30 seconds.
      *
      * @param  callable(): array  $ask
      */
@@ -379,7 +390,11 @@ final class GameStatus
         } catch (Throwable) {
             $status = [];
         }
-        Cache::put($key, $status, $status === [] ? 120 : 30);
+        $seconds = $status === [] ? 120 : 30;
+        if (($status['online'] ?? null) === false) {
+            $status = [];
+        }
+        Cache::put($key, $status, $seconds);
 
         return $status;
     }

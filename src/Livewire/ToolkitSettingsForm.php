@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Simplify\Toolkit\Livewire;
 
 use App\Models\Egg;
+use App\Models\Server;
 use Filament\Actions\Action;
 use Filament\Actions\Concerns\InteractsWithActions;
 use Filament\Actions\Contracts\HasActions;
@@ -26,6 +27,8 @@ use Illuminate\Support\HtmlString;
 use Livewire\Attributes\On;
 use Livewire\Component;
 use Simplify\Toolkit\Services\AutomaticBackups;
+use Simplify\Toolkit\Services\CounterPlugins;
+use Simplify\Toolkit\Services\GameKind;
 use Simplify\Toolkit\Services\Keys;
 use Simplify\Toolkit\Services\PlayerCounter;
 use Simplify\Toolkit\Services\PlayerCounts;
@@ -108,6 +111,8 @@ final class ToolkitSettingsForm extends Component implements HasActions, HasSche
     public function playerCountRows(): array
     {
         $fromPlayerCounter = PlayerCounter::eggs();
+        $plugins = CounterPlugins::labels();
+        $counted = $plugins === [] ? [] : self::countedByPlugin();
         $rows = [];
         foreach (Egg::query()->withCount('servers')->orderBy('name')->get(['id', 'name']) as $egg) {
             $id = (int) $egg->id;
@@ -124,6 +129,18 @@ final class ToolkitSettingsForm extends Component implements HasActions, HasSche
             }
             $choice = PlayerCounts::clean((array) ($this->eggCounts['egg'.$id] ?? []));
             $protocol = $choice['protocol'];
+            // Another plugin's counter: chosen for the egg, or used by itself for an egg Toolkit cannot count.
+            $plugin = CounterPlugins::isChoice($protocol) ? substr($protocol, strlen(CounterPlugins::PREFIX))
+                : ($protocol === PlayerCounts::AUTOMATIC ? ($counted[$id] ?? null) : null);
+            if ($plugin !== null && isset($plugins[$plugin])) {
+                $rows[] = ['id' => $id, 'name' => (string) $egg->name, 'protocol' => $plugins[$plugin],
+                    'note' => __('simplify-toolkit::counts.from_plugin'), 'port' => __('simplify-toolkit::counts.plugin_port'),
+                    'servers' => (int) $egg->getAttribute('servers_count'), 'from_player_counter' => false, 'tone' => 'info'];
+
+                continue;
+            }
+            // A counter that is not installed any more: the egg counts automatically again.
+            $protocol = $plugin !== null ? PlayerCounts::AUTOMATIC : $protocol;
             $rows[] = [
                 'id' => $id,
                 'name' => (string) $egg->name,
@@ -134,7 +151,7 @@ final class ToolkitSettingsForm extends Component implements HasActions, HasSche
                     'palworld_rest', 'palworld_rcon' => __('simplify-toolkit::counts.palworld_note'),
                     default => '',
                 },
-                'port' => in_array($protocol, [PlayerCounts::AUTOMATIC, PlayerCounts::OFF], true) ? '–' : self::portLabel($choice),
+                'port' => PlayerCounts::hasPort($protocol) ? self::portLabel($choice) : '–',
                 'servers' => (int) $egg->getAttribute('servers_count'),
                 'from_player_counter' => false,
                 'tone' => match ($protocol) {
@@ -158,6 +175,40 @@ final class ToolkitSettingsForm extends Component implements HasActions, HasSche
         };
     }
 
+    /** @return array<string, string> the counters of other plugins as choices for an egg's protocol */
+    private static function pluginOptions(): array
+    {
+        $options = [];
+        foreach (CounterPlugins::labels() as $id => $label) {
+            $options[CounterPlugins::PREFIX.$id] = $label.' ('.__('simplify-toolkit::counts.from_plugin').')';
+        }
+
+        return $options;
+    }
+
+    /**
+     * The eggs another plugin's counter counts by itself: Toolkit has no count of its own for them and a counter says
+     * it knows the egg's first server. Only read while a counter is registered.
+     *
+     * @return array<int, string> the counter's id by egg
+     */
+    private static function countedByPlugin(): array
+    {
+        $counted = [];
+        $first = Server::query()->selectRaw('min(id) as id')->groupBy('egg_id')->pluck('id');
+        foreach (Server::query()->whereKey($first)->with('egg')->get() as $server) {
+            if (GameKind::forServer($server) !== '') {
+                continue;
+            }
+            $counter = CounterPlugins::for($server);
+            if ($counter !== null) {
+                $counted[(int) $server->egg_id] = (string) array_search($counter, CounterPlugins::all(), true);
+            }
+        }
+
+        return $counted;
+    }
+
     /** The Edit window of an egg's row: protocol and query port, applied to the form; Save stores them. */
     public function editEggAction(): Action
     {
@@ -176,18 +227,19 @@ final class ToolkitSettingsForm extends Component implements HasActions, HasSche
             ->schema(fn (array $arguments) => [
                 Select::make('protocol')->label(__('simplify-toolkit::counts.protocol'))->required()->selectablePlaceholder(false)->live()
                     ->options([PlayerCounts::AUTOMATIC => __('simplify-toolkit::counts.automatic').' ('.__('simplify-toolkit::counts.automatic_note').')']
-                        + PlayerCounts::PROTOCOLS + [PlayerCounts::OFF => __('simplify-toolkit::counts.off')])
-                    ->helperText(__('simplify-toolkit::counts.protocol_help')),
+                        + PlayerCounts::PROTOCOLS + self::pluginOptions() + [PlayerCounts::OFF => __('simplify-toolkit::counts.off')])
+                    ->helperText(fn (Get $get) => CounterPlugins::isChoice((string) $get('protocol'))
+                        ? __('simplify-toolkit::counts.plugin_note') : __('simplify-toolkit::counts.protocol_help')),
                 Radio::make('port')->label(__('simplify-toolkit::counts.query_port'))->required()->live()
                     ->options(['game' => __('simplify-toolkit::counts.port_game'), 'offset' => __('simplify-toolkit::counts.port_offset'), 'variable' => __('simplify-toolkit::counts.port_variable')])
                     ->helperText(__('simplify-toolkit::counts.port_help'))
-                    ->visible(fn (Get $get) => ! in_array($get('protocol'), [PlayerCounts::AUTOMATIC, PlayerCounts::OFF], true)),
+                    ->visible(fn (Get $get) => PlayerCounts::hasPort((string) $get('protocol'))),
                 TextInput::make('port_offset')->label(__('simplify-toolkit::counts.offset'))->integer()->minValue(1)->maxValue(65534)->required()
-                    ->visible(fn (Get $get) => $get('port') === 'offset' && ! in_array($get('protocol'), [PlayerCounts::AUTOMATIC, PlayerCounts::OFF], true)),
+                    ->visible(fn (Get $get) => $get('port') === 'offset' && PlayerCounts::hasPort((string) $get('protocol'))),
                 Select::make('port_variable')->label(__('simplify-toolkit::counts.variable'))->required()
                     ->placeholder(__('simplify-toolkit::counts.choose_variable'))
                     ->options(fn () => self::variablesOf((int) ($arguments['egg'] ?? 0)))
-                    ->visible(fn (Get $get) => $get('port') === 'variable' && ! in_array($get('protocol'), [PlayerCounts::AUTOMATIC, PlayerCounts::OFF], true)),
+                    ->visible(fn (Get $get) => $get('port') === 'variable' && PlayerCounts::hasPort((string) $get('protocol'))),
             ])
             ->action(function (array $data, array $arguments): void {
                 abort_unless(self::canChange(), 403);
@@ -245,6 +297,8 @@ final class ToolkitSettingsForm extends Component implements HasActions, HasSche
                 ->statePath('players')->schema([
                     Text::make(__('simplify-toolkit::counts.player_counter').'. '.__('simplify-toolkit::counts.player_counter_help'))
                         ->color('info')->visible(fn () => PlayerCounter::installed()),
+                    Text::make(fn () => __('simplify-toolkit::counts.counter_plugins', ['names' => implode(', ', CounterPlugins::labels())]).'. '.__('simplify-toolkit::counts.counter_plugins_help'))
+                        ->color('info')->visible(fn () => CounterPlugins::all() !== []),
                     Toggle::make('use_alias')->label(__('simplify-toolkit::counts.use_alias'))
                         ->helperText(__('simplify-toolkit::counts.use_alias_help')),
                     ViewComponent::make('simplify-toolkit::components.player-counts'),

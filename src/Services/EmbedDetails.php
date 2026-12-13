@@ -21,7 +21,7 @@ final class EmbedDetails
             if (! ServerKind::forServer($server)['minecraft']) {
                 $status = $running ? (GameStatus::chosen($server) ?? GameStatus::get($server)) : [];
 
-                return $status === [] ? [] : ['players' => $status['players'], 'max_players' => $status['max_players']];
+                return $status === [] ? [] : ['players' => $status['players'], 'max_players' => $status['max_players'] ?? null];
             }
             $software = Software::of($server);
             $details = array_filter([

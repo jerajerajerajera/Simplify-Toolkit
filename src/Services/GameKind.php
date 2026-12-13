@@ -94,7 +94,7 @@ final class GameKind
      */
     public static function settle(array $answer, array $variables): array
     {
-        if ($answer === [] || ! isset($answer['players'])) {
+        if (! isset($answer['players'])) {
             return $answer;
         }
         $app = trim($variables['SRCDS_APPID'] ?? '');

@@ -54,6 +54,8 @@ the [Simplify](https://github.com/jerajerajerajera/Simplify) core. New tools are
   V Rising, FiveM/RedM, Palworld, ARK: Survival Ascended and Factorio, found by what the egg is.
 - Per egg: the protocol and the query port (the game port, the game port plus a number, or an egg variable), or Off.
   With Boy132's Player Counter installed, its count is used.
+- Other plugins can bring their own player counter for games Toolkit cannot ask itself. It is used by itself for
+  the eggs it knows, and can be chosen or switched off per egg ([for plugin makers](docs/player-count-providers.md)).
 
 ### Console
 
@@ -103,6 +105,19 @@ Four parts are meant to be used by other add-ons, behind `class_exists()`, and k
   `Keys::get(Keys::CURSEFORGE, ?User $user): ?string` gives only that person's own key, `null` without one (without
   a user: the panel's key).
 
+## For other plugins: player counters
+
+Any Pelican plugin can count the players of a game Toolkit cannot ask itself and hand the result to Toolkit, without
+depending on Toolkit. Tag one object `simplify.toolkit.player-counts`
+(`Simplify\Toolkit\Services\CounterPlugins::TAG`) with `id(): string`, `label(): string`,
+`supports(Server $server): bool` (no network request) and `count(Server $server): array`. The answer holds `online`
+(bool), `players` (int), `max` (int or null), and optionally `names` and `version`: `online` false when the game says
+it is offline, `[]` when there was no valid response. Toolkit keeps the answer, cleans it, and lets an admin choose
+the counter or switch it off per egg. Names are accepted and shown nowhere yet.
+
+The full description with an example is in [docs/player-count-providers.md](docs/player-count-providers.md). The tag,
+the methods and the keys of the answer keep their meaning.
+
 ## Install
 
 Install Simplify Toolkit from the [Pelican Hub](https://pelican.dev). Updates come from the Hub only.
@@ -141,6 +156,8 @@ Under Simplify › Toolkit › Player counts an admin can choose per egg the pro
 FiveM/RedM, Palworld's REST API or remote console, or Off) and the query port (the game port, the game port plus a
 number, or an egg variable). With Boy132's [Player Counter](https://pelican.dev/plugins/player-counter) installed,
 an egg that has a game query there takes its count from Player Counter.
+A player counter that another plugin registers is called inside the panel with the server it should count; Toolkit
+gives it no password or other secret, and what that plugin sends where is described by that plugin.
 
 Installing a plugin or mod asks Wings to download the file itself, only from `cdn.modrinth.com`,
 `hangarcdn.papermc.io`, `api.spiget.org`, `edge.forgecdn.net` or `mediafilez.forgecdn.net`. A plugin that the site
