@@ -46,6 +46,7 @@ use Simplify\Toolkit\Livewire\ToolkitSettingsForm;
 use Simplify\Toolkit\Models\ApiKey;
 use Simplify\Toolkit\Models\Package;
 use Simplify\Toolkit\Services\AutomaticBackups;
+use Simplify\Toolkit\Services\CounterPlugins;
 use Simplify\Toolkit\Services\GameKind;
 use Simplify\Toolkit\Services\GameStatus;
 use Simplify\Toolkit\Services\Keys;
@@ -1087,6 +1088,123 @@ step('ARK: Survival Ascended and Factorio: the remote console is asked only on t
     fclose($other);
 });
 // Last of all: a page visit boots a fresh panel, which drops the stand-ins the steps above bind.
+step('a player counter of another plugin: used by itself for an egg Toolkit cannot count, chosen or switched off per egg, and its answer is cleaned', function () use ($admin) {
+    $egg = Egg::factory()->create(['name' => 'Smoke Dragonwilds', 'features' => []]);
+    EggVariable::query()->create([
+        'egg_id' => $egg->id, 'name' => 'Max players', 'description' => 'Smoke', 'env_variable' => 'MAX_PLAYERS',
+        'default_value' => '6', 'user_viewable' => true, 'user_editable' => true, 'rules' => ['nullable', 'string'], 'sort' => 1,
+    ]);
+    $server = Server::factory()->create(['owner_id' => $admin->id, 'egg_id' => $egg->id]);
+    $id = (string) $egg->id;
+    // What another plugin registers: one object with four methods, tagged in the container. It needs nothing of Toolkit.
+    $counter = new class
+    {
+        public mixed $answer = [];
+
+        public int $asked = 0;
+
+        public int $eggId = 0;
+
+        public function id(): string
+        {
+            return 'smoke-counter';
+        }
+
+        public function label(): string
+        {
+            return 'Smoke Query';
+        }
+
+        public function supports(Server $server): bool
+        {
+            return (int) $server->egg_id === $this->eggId;
+        }
+
+        /** @return array<string, mixed> */
+        public function count(Server $server): array
+        {
+            $this->asked++;
+            if ($this->answer === 'throw') {
+                throw new RuntimeException('the counter broke');
+            }
+
+            return $this->answer;
+        }
+    };
+    $counter->eggId = (int) $egg->id;
+    app()->instance('smoke.player-counter', $counter);
+    app()->tag(['smoke.player-counter'], CounterPlugins::TAG);
+    CounterPlugins::forget();
+    $key = 'simplify-toolkit.game-status.'.$server->uuid;
+    $ask = function (mixed $answer) use ($counter, $server, $key): array {
+        $counter->answer = $answer;
+        Cache::forget($key);
+
+        return ServerInfo::for($server);
+    };
+    if (GameKind::forServer($server) !== '' || array_keys(CounterPlugins::all()) !== ['smoke-counter']) {
+        throw new RuntimeException('the counter is not registered, or Toolkit counts this egg itself: '.json_encode([GameKind::forServer($server), array_keys(CounterPlugins::all())]));
+    }
+    // By itself, without a choice: the count with the most players the game gave, and names never on the card.
+    $info = $ask(['online' => true, 'players' => 3, 'max' => 8, 'names' => ['Anna', "Bob\x07§c"], 'version' => "1.2\n§a"]);
+    if ($info !== ['players' => 3, 'max_players' => 8, 'version' => '1.2'] || (Cache::get($key)['names'] ?? null) !== ['Anna', 'Bob']) {
+        throw new RuntimeException('the counter is not used by itself, or its answer is not cleaned: '.json_encode([$info, Cache::get($key)]));
+    }
+    if (array_key_exists('names', (array) (event('simplify.embed.server', [$server, true])[0] ?? [])) || str_contains((string) json_encode(event('simplify.embed.server', [$server, true])), 'Anna')) {
+        throw new RuntimeException('player names reach the public server list');
+    }
+    // No maximum from the game: the egg's own (MAX_PLAYERS), and none at all when the egg has none either.
+    if ($ask(['online' => true, 'players' => 2, 'max' => null]) !== ['players' => 2, 'max_players' => 6]) {
+        throw new RuntimeException('the most players is not taken from the egg: '.json_encode(ServerInfo::for($server)));
+    }
+    // The game says it is offline: no count, asked again after 30 seconds. No valid response or an error: no count.
+    $asked = $counter->asked;
+    foreach ([['online' => false], [], 'throw', ['online' => true, 'players' => '3'], ['players' => -1, 'online' => true]] as $answer) {
+        if ($ask($answer) !== [] || Cache::get($key) !== []) {
+            throw new RuntimeException('an answer without a count still shows one: '.json_encode([$answer, ServerInfo::for($server), Cache::get($key)]));
+        }
+    }
+    ServerInfo::for($server);
+    if ($counter->asked !== $asked + 5) {
+        throw new RuntimeException('the answer is not kept: asked '.($counter->asked - $asked).' times for 5 answers');
+    }
+    // The settings: the counter is named, the egg's row says it comes from the plugin, and Edit offers it.
+    $form = Livewire::actingAs($admin)->test(ToolkitSettingsForm::class)
+        ->assertSee(__('simplify-toolkit::counts.counter_plugins', ['names' => 'Smoke Query']))
+        ->assertSee(__('simplify-toolkit::counts.from_plugin'))->assertSee(__('simplify-toolkit::counts.plugin_port'));
+    $row = collect($form->instance()->playerCountRows())->firstWhere('id', (int) $egg->id);
+    if (($row['protocol'] ?? '') !== 'Smoke Query' || ($row['note'] ?? '') !== __('simplify-toolkit::counts.from_plugin')) {
+        throw new RuntimeException('the row of an egg the counter counts by itself does not name it: '.json_encode($row));
+    }
+    // Switched off for the egg: nothing is asked.
+    $form->mountAction('editEgg', ['egg' => $egg->id])->set('mountedActions.0.data.protocol', 'off')->callMountedAction()->assertHasNoActionErrors()->call('save')->assertHasNoErrors();
+    PlayerCounts::forget();
+    $asked = $counter->asked;
+    if ($ask(['online' => true, 'players' => 3, 'max' => 8]) !== [] || $counter->asked !== $asked) {
+        throw new RuntimeException('an egg switched off is still counted by the plugin');
+    }
+    // Chosen for an egg the counter does not claim itself: the admin's choice is asked.
+    $counter->eggId = 0;
+    $form->mountAction('editEgg', ['egg' => $egg->id])->set('mountedActions.0.data.protocol', CounterPlugins::PREFIX.'smoke-counter')
+        ->callMountedAction()->assertHasNoActionErrors()->call('save')->assertHasNoErrors();
+    PlayerCounts::forget();
+    if (PlayerCounts::forEgg($egg->id)['protocol'] !== 'plugin:smoke-counter' || $ask(['online' => true, 'players' => 1, 'max' => 4]) !== ['players' => 1, 'max_players' => 4]) {
+        throw new RuntimeException('the chosen counter is not asked: '.json_encode([PlayerCounts::forEgg($egg->id), ServerInfo::for($server)]));
+    }
+    // The plugin is removed: the egg counts automatically again, and the settings open without it.
+    app()->instance('smoke.player-counter', new stdClass);
+    CounterPlugins::forget();
+    Cache::forget($key);
+    if (CounterPlugins::all() !== [] || ServerInfo::for($server) !== []) {
+        throw new RuntimeException('a counter that is gone still counts');
+    }
+    $row = collect(Livewire::actingAs($admin)->test(ToolkitSettingsForm::class)->assertDontSee('Smoke Query')->instance()->playerCountRows())->firstWhere('id', (int) $egg->id);
+    if (($row['note'] ?? '') !== __('simplify-toolkit::counts.automatic_note')) {
+        throw new RuntimeException('the row of an egg whose counter is gone is not automatic: '.json_encode($row));
+    }
+    PlayerCounts::save([$id => PlayerCounts::default()], true);
+    PlayerCounts::forget();
+});
 step('Pelican\'s Settings and Startup and the former Minecraft page lead to the right section of the Settings page', function () use ($admin, $paper) {
     $target = ServerSettings::getUrl(panel: 'server', tenant: $paper);
     $pages = [
@@ -1107,7 +1225,7 @@ step('Pelican\'s Settings and Startup and the former Minecraft page lead to the 
     }
 });
 // Every step must have run: a step that never ran is a failure too.
-$expected = 39;
+$expected = 40;
 if ($passed !== $expected) {
     echo "FAIL $passed of $expected steps passed\n";
     exit(1);
