@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Fixed: a server that is off or was never started no longer shows "Restart needed" and "Restart now" after a change; it loads the change when it starts.
+- Without Simplify, Toolkit's settings pages now show "Changes made" with Discard and Save too, and ask before you leave with unsaved changes.
+
 ## 2.0.0-rc.5
 
 - New: other plugins can bring a player counter for games Toolkit cannot ask itself. Such a counter is used by itself for the eggs it knows; under Player counts an admin can choose it or switch it off per egg. A count without a most-players number is accepted. Thanks to Markus for the idea.

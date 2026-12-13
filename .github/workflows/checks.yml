@@ -199,6 +199,10 @@ jobs:
           rm -rf panel/plugins/simplify-toolkit && mkdir -p panel/plugins/simplify-toolkit
           git -C plugin archive "$previous" | tar -C panel/plugins/simplify-toolkit -xf -
           cd panel
+          # git archive gives the old files their commit time, older than the compiled views of the newer version, so
+          # Laravel would keep those (a view that includes a partial the old release lacks gives HTTP 500). Going back on
+          # a real panel clears them too (optimize:clear after an update).
+          php artisan view:clear
           php artisan p:plugin:install simplify-toolkit
           php ../plugin/tests/panel/upgrade.php check
           php ../plugin/tests/panel/upgrade.php open
