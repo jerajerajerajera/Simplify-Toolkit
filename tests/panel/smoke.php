@@ -763,6 +763,9 @@ step('Player counts: an egg\'s protocol and query port are chosen in its Edit wi
         'default_value' => '30121', 'user_viewable' => true, 'user_editable' => false, 'rules' => ['nullable', 'integer'], 'sort' => 1,
     ]);
     $server = Server::factory()->create(['owner_id' => $admin->id, 'egg_id' => $egg->id]);
+    // The query port is the server's own: a count never asks another port on the node.
+    Allocation::query()->create(['node_id' => $server->node_id, 'ip' => '127.0.0.1', 'port' => 30121, 'server_id' => $server->id]);
+    $server = $server->fresh();
     $id = (string) $egg->id;
     $form = Livewire::actingAs($admin)->test(ToolkitSettingsForm::class)
         ->assertSee(__('simplify-toolkit::counts.title'))->assertSee('Smoke FiveM')

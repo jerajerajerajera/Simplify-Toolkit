@@ -47,12 +47,14 @@ final class GameStatus
         }
 
         return self::kept($server, function () use ($server, $allocation, $variables): array {
-            $hosts = self::hosts($server);
+            $own = self::ownPorts($server);
             if (($variables['SRCDS_APPID'] ?? '') !== self::PALWORLD) {
-                return SteamQuery::ask($hosts, self::queryPorts($allocation->port, $variables));
+                $ports = self::onlyOwn(self::queryPorts($allocation->port, $variables), $own);
+
+                return $ports === [] ? [] : SteamQuery::ask(self::hosts($server), $ports);
             }
 
-            return self::isOwnPort($server, (int) ($variables['RCON_PORT'] ?? 0)) ? self::palworld($hosts, self::withPalworldPassword($server, $variables)) : [];
+            return in_array((int) ($variables['RCON_PORT'] ?? 0), $own, true) ? self::palworld(self::hosts($server, true), self::withPalworldPassword($server, $variables)) : [];
         });
     }
 
@@ -80,14 +82,16 @@ final class GameStatus
         return self::kept($server, function () use ($server, $allocation, $choice): array {
             $variables = self::variables($server);
             $port = PlayerCounts::port($choice, $allocation->port, $variables);
-            if (in_array($choice['protocol'], self::WITH_PASSWORD, true)) {
-                if (! self::isOwnPort($server, $port)) {
-                    return [];
-                }
+            // Every protocol asks only on a port given to the server, never another service on the node.
+            if (self::onlyOwn([$port], self::ownPorts($server)) === []) {
+                return [];
+            }
+            $secret = in_array($choice['protocol'], self::WITH_PASSWORD, true);
+            if ($secret) {
                 $variables = self::withPalworldPassword($server, $variables);
             }
 
-            return self::ask($choice['protocol'], self::hosts($server), $port, $variables);
+            return self::ask($choice['protocol'], self::hosts($server, $secret), $port, $variables);
         });
     }
 
@@ -247,22 +251,46 @@ final class GameStatus
     }
 
     /**
-     * Whether the port is one that was given to the server. The port of Palworld's remote console or REST API can come
-     * from a variable the owner of the server fills in, and the question takes the admin password along: on any other
-     * port it would go to whatever else listens there on the node.
+     * The ports given to the server. A count only asks on these: a port from a variable the owner fills in, or the game
+     * port plus a number, could be another service on the node, and Palworld's question takes the admin password along.
+     *
+     * @return list<int>
      */
-    private static function isOwnPort(Server $server, int $port): bool
+    private static function ownPorts(Server $server): array
     {
-        return $server->allocations()->where('port', $port)->exists();
+        return array_values(array_map('intval', $server->allocations()->pluck('port')->all()));
     }
 
-    /** @return list<string> */
-    private static function hosts(Server $server): array
+    /**
+     * The ports that are the server's own, in the order given.
+     *
+     * @param  list<int>  $ports
+     * @param  list<int>  $own
+     * @return list<int>
+     */
+    public static function onlyOwn(array $ports, array $own): array
+    {
+        return array_values(array_filter($ports, fn (int $port): bool => $port > 0 && in_array($port, $own, true)));
+    }
+
+    /**
+     * The addresses to ask. With a secret (Palworld's admin password) only the node itself: the allocation's address,
+     * 127.0.0.1 or the node's host name, never the alias, which is free text and can point to another machine.
+     *
+     * @return list<string>
+     */
+    private static function hosts(Server $server, bool $secret = false): array
     {
         $allocation = $server->allocation;
         $node = (string) parse_url($server->node->getConnectionAddress(), PHP_URL_HOST);
 
-        return StatusPing::targets($allocation?->ip, $allocation?->ip_alias, $node, PlayerCounts::useAlias());
+        return self::askHosts($allocation?->ip, $allocation?->ip_alias, $node, $secret, PlayerCounts::useAlias());
+    }
+
+    /** @return list<string> the addresses to ask; with a secret never the alias */
+    public static function askHosts(?string $ip, ?string $alias, string $node, bool $secret, bool $useAlias): array
+    {
+        return StatusPing::targets($ip, $alias, $node, ! $secret && $useAlias);
     }
 
     /**
@@ -330,7 +358,7 @@ final class GameStatus
 
     /**
      * Palworld: who is online from its remote console (ShowPlayers), and the most players from the egg's MAX_PLAYERS.
-     * Only while the remote console is on; the callers ask only on a port that is given to the server (isOwnPort).
+     * Only while the remote console is on; the callers ask only on a port that is given to the server (ownPorts).
      *
      * @param  list<string>  $hosts
      * @param  array<string, string>  $variables

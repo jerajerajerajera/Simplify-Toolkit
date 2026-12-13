@@ -62,6 +62,10 @@ check(GameStatus::palworldPasswordFrom(['ADMIN_PASSWORD' => 'a1', 'SRV_ADMIN_PW'
     && GameStatus::palworldPasswordFrom(['SERVER_PASSWORD' => 'c3', 'RCON_PORT' => '25575']) === '', 'the admin password from an egg variable, never the join password');
 $ini = "[/Script/Pal.PalGameWorldSettings]\nOptionSettings=(Difficulty=None,ServerPassword=\"join, me\",AdminPassword=\"t3st,adm\\\"in\",RCONEnabled=True,RESTAPIEnabled=True)\n";
 check(GameStatus::palworldIniPassword($ini) === 't3st,adm"in', 'AdminPassword from PalWorldSettings.ini, with a comma and a quote: '.json_encode(GameStatus::palworldIniPassword($ini)));
+check(GameStatus::askHosts('0.0.0.0', 'play.example.com', 'node.example.com', false, true) === ['127.0.0.1', 'play.example.com', 'node.example.com']
+    && GameStatus::askHosts('0.0.0.0', 'play.example.com', 'node.example.com', true, true) === ['127.0.0.1', 'node.example.com']
+    && GameStatus::askHosts('10.0.0.5', 'play.example.com', 'node.example.com', true, true) === ['10.0.0.5'], 'the admin password goes to the node only, never to the alias');
+check(GameStatus::onlyOwn([2457, 2456, 27015], [2456, 2457]) === [2457, 2456] && GameStatus::onlyOwn([30121], [30120]) === [] && GameStatus::onlyOwn([0], [0]) === [], 'every protocol asks only the server\'s own ports');
 check(GameStatus::palworldIniPassword('OptionSettings=(AdminPassword=plain,RCONEnabled=True)') === 'plain'
     && GameStatus::palworldIniPassword('OptionSettings=(AdminPassword="",RCONEnabled=True)') === ''
     && GameStatus::palworldIniPassword('OptionSettings=(ServerPassword="x")') === '' && GameStatus::palworldIniPassword('') === '', 'AdminPassword unquoted, empty or missing');
