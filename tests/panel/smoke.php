@@ -796,7 +796,7 @@ step('Player counts: an egg\'s protocol and query port are chosen in its Edit wi
     Cache::forget('simplify-toolkit.game-status.'.$server->uuid);
     $info = ServerInfo::for($server);
     if (($info['players'] ?? null) !== 5 || ($info['max_players'] ?? null) !== 32) {
-        throw new RuntimeException('the card does not get FiveM\'s players: '.json_encode($info));
+        throw new RuntimeException('the card does not get FiveM\'s players: '.json_encode(['info' => $info, 'ports' => $server->allocations()->pluck('port')->all(), 'primary' => $server->allocation?->only(['ip', 'port', 'ip_alias', 'server_id']), 'variables' => GameStatus::variables($server), 'choice' => PlayerCounts::forEgg($egg->id), 'sent' => Http::recorded()->map(fn ($r) => $r[0]->url())->all()]));
     }
     // Off: no player count, without asking anything.
     $form->mountAction('editEgg', ['egg' => $egg->id])->set('mountedActions.0.data.protocol', 'off')->callMountedAction()->call('save');
