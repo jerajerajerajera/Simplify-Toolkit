@@ -13,16 +13,15 @@ use Illuminate\Support\Facades\Http;
 use Throwable;
 
 /**
- * Players of a running game, for Simplify's server cards. Automatic: Steam's server query for a Steam egg that is not
- * Minecraft (Valheim, Enshrouded, V Rising, Counter-Strike, …), Palworld's remote console. Chosen per egg (PlayerCounts):
+ * Players of a running game, for Simplify's server cards. Automatic, by what the egg is (GameKind): Minecraft Java or
+ * Bedrock, FiveM/RedM, Steam's server query (Valheim, Enshrouded, V Rising, Counter-Strike, …), and the remote console
+ * of Palworld, ARK: Survival Ascended and Factorio. Chosen per egg (PlayerCounts):
  * Minecraft Java or Bedrock, Steam, FiveM/RedM, Palworld's REST API or remote console, on the query port chosen; or
  * Player Counter's game query when that plugin has one for the egg. An answer is kept 30 seconds; no answer is kept two
  * minutes, so a game that never answers does not slow down every page that lists it.
  */
 final class GameStatus
 {
-    private const PALWORLD = '2394010';
-
     /** The protocols that send the server's admin password along with the question. */
     private const WITH_PASSWORD = ['palworld_rest', 'palworld_rcon'];
 
@@ -30,10 +29,11 @@ final class GameStatus
     public const PALWORLD_SETTINGS = ['/Pal/Saved/Config/LinuxServer/PalWorldSettings.ini', '/Pal/Saved/Config/WindowsServer/PalWorldSettings.ini'];
 
     /**
-     * Toolkit's own automatic count for a Steam egg that is not Minecraft: Steam's server query, or Palworld's remote
-     * console. [] for any other egg.
+     * Toolkit's own automatic count, by what the egg is (GameKind): Minecraft's status ping (Java) or unconnected ping
+     * (Bedrock), FiveM's and RedM's own answer, Steam's server query, or the remote console of Palworld, ARK: Survival
+     * Ascended and Factorio. [] for any other egg, and while the server does not answer.
      *
-     * @return array{players: int, max_players: int, version: string}|array{}
+     * @return array{players: int, max_players: int, version: string, motd?: string, favicon?: string}|array{}
      */
     public static function get(Server $server): array
     {
@@ -42,20 +42,85 @@ final class GameStatus
             return [];
         }
         $variables = self::variables($server);
-        if (! self::isSteamGame((array) ($server->egg->features ?? []), $variables)) {
+        $kind = GameKind::forServer($server);
+        if ($kind === '') {
             return [];
         }
+        if ($kind === GameKind::JAVA) {
+            // The status ping keeps its own answer.
+            $status = StatusPing::get($server);
 
-        return self::kept($server, function () use ($server, $allocation, $variables): array {
+            return $status === [] ? [] : array_intersect_key($status, array_flip(['players', 'max_players', 'version', 'motd', 'favicon']));
+        }
+
+        return self::kept($server, function () use ($server, $allocation, $variables, $kind): array {
             $own = self::ownPorts($server);
-            if (($variables['SRCDS_APPID'] ?? '') !== self::PALWORLD) {
-                $ports = self::onlyOwn(self::queryPorts($allocation->port, $variables), $own);
+            $answer = match ($kind) {
+                GameKind::BEDROCK => BedrockQuery::ask(self::hosts($server), $allocation->port),
+                GameKind::FIVEM => self::ask('fivem', self::hosts($server), $allocation->port, $variables),
+                GameKind::PALWORLD => in_array((int) ($variables['RCON_PORT'] ?? 0), $own, true)
+                    ? self::palworld(self::hosts($server, true), self::withPalworldPassword($server, $variables)) : [],
+                GameKind::ARK_ASCENDED => self::console($server, $own, $variables, self::palworldPasswordFrom($variables), 'ListPlayers',
+                    fn (string $text): int => GameKind::arkPlayers($text)),
+                GameKind::FACTORIO => in_array(strtolower(trim($variables['RCON_ENABLED'] ?? '')), ['1', 'true'], true)
+                    ? self::console($server, $own, $variables, $variables['RCON_PASSWORD'] ?? '', '/players online count',
+                        fn (string $text): ?int => GameKind::factorioPlayers($text)) : [],
+                default => self::steam($server, self::onlyOwn(self::queryPorts($allocation->port, $variables), $own)),
+            };
 
-                return $ports === [] ? [] : SteamQuery::ask(self::hosts($server), $ports);
-            }
-
-            return in_array((int) ($variables['RCON_PORT'] ?? 0), $own, true) ? self::palworld(self::hosts($server, true), self::withPalworldPassword($server, $variables)) : [];
+            return GameKind::settle($answer, $variables);
         });
+    }
+
+    /**
+     * Steam's server query on the ports given. The address and the port that answered are remembered for a day and
+     * asked first the next time, so a game with several ports to try answers within the first try.
+     *
+     * @param  list<int>  $ports
+     * @return array{players: int, max_players: int, version: string}|array{}
+     */
+    private static function steam(Server $server, array $ports): array
+    {
+        if ($ports === []) {
+            return [];
+        }
+        $key = 'simplify-toolkit.game-status.at.'.$server->uuid;
+        $last = Cache::get($key);
+        $last = is_array($last) ? $last : [];
+        $found = SteamQuery::askAt(GameKind::first(self::hosts($server), $last['host'] ?? null), GameKind::first($ports, $last['port'] ?? null));
+        if ($found['answer'] !== [] && ($found['host'] !== ($last['host'] ?? '') || $found['port'] !== ($last['port'] ?? 0))) {
+            Cache::put($key, ['host' => $found['host'], 'port' => $found['port']], 86400);
+        }
+
+        return $found['answer'];
+    }
+
+    /**
+     * Who is online from a game's remote console (ARK: Survival Ascended, Factorio), with the most players from the
+     * egg's variables. The password goes along, so as with Palworld: only on RCON_PORT when that port is given to the
+     * server, only to the node itself, and the password is never shown, kept or written to a log.
+     *
+     * @param  list<int>  $own
+     * @param  array<string, string>  $variables
+     * @param  callable(string): ?int  $count
+     * @return array{players: int, max_players: int, version: string}|array{}
+     */
+    private static function console(Server $server, array $own, array $variables, string $password, string $command, callable $count): array
+    {
+        $port = (int) ($variables['RCON_PORT'] ?? 0);
+        if ($password === '' || self::onlyOwn([$port], $own) === []) {
+            return [];
+        }
+        foreach (self::hosts($server, true) as $host) {
+            $answer = SourceRcon::run($host, $port, $password, $command);
+            if ($answer !== null) {
+                $players = $count($answer);
+
+                return $players === null ? [] : ['players' => $players, 'max_players' => GameKind::maxPlayers($variables), 'version' => ''];
+            }
+        }
+
+        return [];
     }
 
     /**
@@ -91,7 +156,7 @@ final class GameStatus
                 $variables = self::withPalworldPassword($server, $variables);
             }
 
-            return self::ask($choice['protocol'], self::hosts($server, $secret), $port, $variables);
+            return GameKind::settle(self::ask($choice['protocol'], self::hosts($server, $secret), $port, $variables), $variables);
         });
     }
 
@@ -339,20 +404,27 @@ final class GameStatus
     }
 
     /**
-     * Ports to ask, in order: a query port the egg names (QUERY_PORT, VR_QUERY_PORT, …), the port after the game's port
-     * (Valheim, Enshrouded) and the game's port itself (Source games such as Counter-Strike).
+     * Ports to ask, in order: a query port the egg names (QUERY_PORT, VR_QUERY_PORT, QPORT, UPDATE_PORT, …; Steam's own
+     * first, as Avorion names both STEAM_QUERY_PORT and QUERY_PORT), the port after the game's port (Valheim,
+     * Enshrouded) and the game's port itself (Source games such as Counter-Strike).
      *
      * @param  array<string, string>  $variables
      * @return list<int>
      */
     public static function queryPorts(int $port, array $variables): array
     {
+        $steam = [];
         $ports = [];
         foreach ($variables as $name => $value) {
-            if (preg_match('/(^|_)QUERY(_PORT)?$/', (string) $name) === 1 && ctype_digit(trim($value))) {
-                $ports[] = (int) trim($value);
+            if (preg_match('/(^|_)(QUERY(_PORT)?|QPORT|UPDATE_PORT)$/', (string) $name) === 1 && ctype_digit(trim($value))) {
+                if (str_starts_with((string) $name, 'STEAM_')) {
+                    $steam[] = (int) trim($value);
+                } else {
+                    $ports[] = (int) trim($value);
+                }
             }
         }
+        $ports = [...$steam, ...$ports];
         $ports[] = $port + 1;
         $ports[] = $port;
 

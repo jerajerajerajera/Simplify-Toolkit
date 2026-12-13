@@ -46,6 +46,7 @@ use Simplify\Toolkit\Livewire\ToolkitSettingsForm;
 use Simplify\Toolkit\Models\ApiKey;
 use Simplify\Toolkit\Models\Package;
 use Simplify\Toolkit\Services\AutomaticBackups;
+use Simplify\Toolkit\Services\GameKind;
 use Simplify\Toolkit\Services\GameStatus;
 use Simplify\Toolkit\Services\Keys;
 use Simplify\Toolkit\Services\PlayerCounter;
@@ -998,6 +999,92 @@ step('Palworld players are asked, with the admin password, only on a port that i
     PlayerCounts::forget();
     fclose($other);
 });
+step('automatic counts by what the egg is: RedM by its licence variable with the egg\'s maximum, Bedrock the Bedrock way, a Steam game never as Minecraft', function () use ($admin) {
+    $variable = fn (Egg $egg, string $env, string $value) => EggVariable::query()->create([
+        'egg_id' => $egg->id, 'name' => $env, 'description' => 'Smoke', 'env_variable' => $env,
+        'default_value' => $value, 'user_viewable' => true, 'user_editable' => true, 'rules' => ['nullable', 'string'], 'sort' => 1,
+    ]);
+    // TK-B16 and TK-B20: no choice per egg, and the most players from MAX_PLAYERS when the answer gives none.
+    $egg = Egg::factory()->create(['name' => 'Smoke roleplay', 'features' => []]);
+    $variable($egg, 'CFX_LICENSE', '');
+    $variable($egg, 'MAX_PLAYERS', '24');
+    $server = Server::factory()->create(['owner_id' => $admin->id, 'egg_id' => $egg->id]);
+    Http::fake(['*:'.$server->allocation->port.'/dynamic.json' => Http::response(['clients' => 4, 'hostname' => 'x'])]);
+    $info = ServerInfo::for($server);
+    if (GameKind::forServer($server) !== GameKind::FIVEM || ($info['players'] ?? null) !== 4 || ($info['max_players'] ?? null) !== 24) {
+        throw new RuntimeException('RedM is not counted by itself: '.json_encode([GameKind::forServer($server), $info]));
+    }
+    // TK-B13: a Bedrock egg with Minecraft's EULA takes GameStatus' way (kept under its key), not the Java status ping.
+    $bedrock = Server::factory()->create(['owner_id' => $admin->id, 'egg_id' => Egg::factory()->create(['name' => 'GoMint', 'features' => ['eula'], 'tags' => ['minecraft']])->id]);
+    Cache::put('simplify-toolkit.game-status.'.$bedrock->uuid, ['players' => 3, 'max_players' => 10, 'version' => '1.21.40', 'motd' => 'Hi'], 30);
+    $info = ServerInfo::for($bedrock);
+    $embed = array_merge(...array_values(array_filter(event('simplify.embed.server', [$bedrock, true]), 'is_array')));
+    if (GameKind::forServer($bedrock) !== GameKind::BEDROCK || ($info['players'] ?? null) !== 3 || ($embed['players'] ?? null) !== 3) {
+        throw new RuntimeException('a Bedrock server is not asked the Bedrock way: '.json_encode([GameKind::forServer($bedrock), $info, $embed]));
+    }
+    // TK-B14: an egg only tagged minecraft is asked the Java way (the status ping keeps its answer under its own key).
+    $tagged = Server::factory()->create(['owner_id' => $admin->id, 'egg_id' => Egg::factory()->create(['name' => 'Feather', 'features' => [], 'tags' => ['minecraft']])->id]);
+    Cache::put('simplify-toolkit.ping.'.$tagged->uuid, ['players' => 1, 'max_players' => 20, 'version' => '1.21', 'motd' => 'Hi', 'favicon' => '', 'names' => []], 30);
+    if ((ServerInfo::for($tagged)['players'] ?? null) !== 1) {
+        throw new RuntimeException('an egg tagged minecraft is not asked the Java way: '.json_encode(ServerInfo::for($tagged)));
+    }
+    // TK-B15: a Steam game with "forge" in its name.
+    $egg = Egg::factory()->create(['name' => 'Arma Reforger', 'features' => ['steam_disk_space']]);
+    $variable($egg, 'SRCDS_APPID', '1874900');
+    $arma = Server::factory()->create(['owner_id' => $admin->id, 'egg_id' => $egg->id]);
+    if (GameKind::forServer($arma) !== GameKind::STEAM) {
+        throw new RuntimeException('a Steam game is taken for Minecraft: '.GameKind::forServer($arma));
+    }
+});
+step('ARK: Survival Ascended and Factorio: the remote console is asked only on the server\'s own port, with the password from the egg', function () use ($admin) {
+    $other = stream_socket_server('tcp://127.0.0.1:0', $code, $error);
+    $name = (string) stream_socket_get_name($other, false);
+    $port = (int) substr($name, strrpos($name, ':') + 1);
+    $received = function () use ($other): string {
+        $bytes = '';
+        while (($client = @stream_socket_accept($other, 0)) !== false) {
+            stream_set_timeout($client, 1);
+            $bytes .= (string) fread($client, 4096);
+            fclose($client);
+        }
+
+        return $bytes;
+    };
+    $password = 'smoke-console-password';
+    $games = [
+        'Smoke ARK Ascended' => ['SRCDS_APPID' => '2430930', 'RCON_PORT' => (string) $port, 'ARK_ADMIN_PASSWORD' => $password, 'MAX_PLAYERS' => '70'],
+        'Smoke Factorio' => ['FACTORIO_VERSION' => 'latest', 'RCON_ENABLED' => '1', 'RCON_PORT' => (string) $port, 'RCON_PASSWORD' => $password, 'MAX_SLOTS' => '20'],
+        'Smoke Factorio without console' => ['FACTORIO_VERSION' => 'latest', 'RCON_ENABLED' => '0', 'RCON_PORT' => (string) $port, 'RCON_PASSWORD' => $password],
+    ];
+    foreach ($games as $game => $variables) {
+        $egg = Egg::factory()->create(['name' => $game, 'features' => []]);
+        foreach ($variables as $env => $value) {
+            EggVariable::query()->create([
+                'egg_id' => $egg->id, 'name' => $env, 'description' => 'Smoke', 'env_variable' => $env,
+                'default_value' => $value, 'user_viewable' => true, 'user_editable' => true, 'rules' => ['nullable', 'string'], 'sort' => 1,
+            ]);
+        }
+        $server = Server::factory()->create(['owner_id' => $admin->id, 'egg_id' => $egg->id]);
+        Allocation::query()->whereKey($server->allocation_id)->update(['ip' => '127.0.0.1', 'ip_alias' => null]);
+        $server = $server->fresh();
+        // The port is not the server's: nothing is asked and nothing is sent.
+        $answer = GameStatus::get($server);
+        $bytes = $received();
+        if ($answer !== [] || $bytes !== '') {
+            throw new RuntimeException($game.' asked a port that is not the server\'s'.(str_contains($bytes, $password) ? ', with the password' : ''));
+        }
+        // An admin gives the port to the server: now the console is asked, unless the egg has it switched off.
+        $given = Allocation::query()->create(['node_id' => $server->node_id, 'ip' => '127.0.0.1', 'port' => $port, 'server_id' => $server->id]);
+        Cache::forget('simplify-toolkit.game-status.'.$server->uuid);
+        GameStatus::get($server->fresh());
+        $asked = str_contains($received(), $password);
+        if ($asked !== (($variables['RCON_ENABLED'] ?? '1') === '1')) {
+            throw new RuntimeException($game.($asked ? ' asked a console that is switched off' : ' did not ask the console on the server\'s own port'));
+        }
+        $given->delete();
+    }
+    fclose($other);
+});
 // Last of all: a page visit boots a fresh panel, which drops the stand-ins the steps above bind.
 step('Pelican\'s Settings and Startup and the former Minecraft page lead to the right section of the Settings page', function () use ($admin, $paper) {
     $target = ServerSettings::getUrl(panel: 'server', tenant: $paper);
@@ -1019,7 +1106,7 @@ step('Pelican\'s Settings and Startup and the former Minecraft page lead to the 
     }
 });
 // Every step must have run: a step that never ran is a failure too.
-$expected = 37;
+$expected = 39;
 if ($passed !== $expected) {
     echo "FAIL $passed of $expected steps passed\n";
     exit(1);

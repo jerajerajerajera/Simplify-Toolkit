@@ -9,8 +9,8 @@ use Throwable;
 
 /**
  * What Simplify Toolkit adds to a server in Simplify Embed's public server list (the event "simplify.embed.server"):
- * for Minecraft software, version and modpack always, and players and MOTD while it runs; for another Steam game its
- * players while it runs.
+ * for Minecraft software, version and modpack always, and players and MOTD while it runs; for another game its
+ * players while it runs (Bedrock, FiveM, Steam games and games with a remote console; see GameKind).
  */
 final class EmbedDetails
 {
@@ -36,11 +36,12 @@ final class EmbedDetails
                     $details['icon'] = $pack['icon'];
                 }
             }
-            $status = $running ? (GameStatus::chosen($server) ?? StatusPing::get($server)) : [];
+            // GoMint and Waterdog PE are Bedrock servers with Minecraft's EULA: GameStatus asks them the Bedrock way.
+            $status = $running ? (GameStatus::chosen($server) ?? (GameKind::forServer($server) === GameKind::JAVA ? StatusPing::get($server) : GameStatus::get($server))) : [];
             if ($status !== []) {
                 $details += ['players' => $status['players'], 'max_players' => $status['max_players'], 'motd' => $status['motd'] ?? ''];
                 // The running server knows its version best, also when the egg says "latest".
-                if ($status['version'] !== '' && preg_match('/\d+\.\d+(\.\d+)?/', $status['version'], $match) === 1) {
+                if (($status['version'] ?? '') !== '' && preg_match('/\d+\.\d+(\.\d+)?/', $status['version'], $match) === 1) {
                     $details['version'] = $match[0];
                 }
             }
