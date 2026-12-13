@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace Simplify\Toolkit\Services;
 
 use App\Models\Server;
+use App\Repositories\Daemon\DaemonFileRepository;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Http;
 use Throwable;
 
@@ -23,6 +25,9 @@ final class GameStatus
 
     /** The protocols that send the server's admin password along with the question. */
     private const WITH_PASSWORD = ['palworld_rest', 'palworld_rcon'];
+
+    /** Palworld's own settings file, where the server takes AdminPassword from when no egg variable gives it (TK-B12). */
+    public const PALWORLD_SETTINGS = ['/Pal/Saved/Config/LinuxServer/PalWorldSettings.ini', '/Pal/Saved/Config/WindowsServer/PalWorldSettings.ini'];
 
     /**
      * Toolkit's own automatic count for a Steam egg that is not Minecraft: Steam's server query, or Palworld's remote
@@ -42,12 +47,14 @@ final class GameStatus
         }
 
         return self::kept($server, function () use ($server, $allocation, $variables): array {
-            $hosts = self::hosts($server);
+            $own = self::ownPorts($server);
             if (($variables['SRCDS_APPID'] ?? '') !== self::PALWORLD) {
-                return SteamQuery::ask($hosts, self::queryPorts($allocation->port, $variables));
+                $ports = self::onlyOwn(self::queryPorts($allocation->port, $variables), $own);
+
+                return $ports === [] ? [] : SteamQuery::ask(self::hosts($server), $ports);
             }
 
-            return self::isOwnPort($server, (int) ($variables['RCON_PORT'] ?? 0)) ? self::palworld($hosts, $variables) : [];
+            return in_array((int) ($variables['RCON_PORT'] ?? 0), $own, true) ? self::palworld(self::hosts($server, true), self::withPalworldPassword($server, $variables)) : [];
         });
     }
 
@@ -75,11 +82,16 @@ final class GameStatus
         return self::kept($server, function () use ($server, $allocation, $choice): array {
             $variables = self::variables($server);
             $port = PlayerCounts::port($choice, $allocation->port, $variables);
-            if (in_array($choice['protocol'], self::WITH_PASSWORD, true) && ! self::isOwnPort($server, $port)) {
+            // Every protocol asks only on a port given to the server, never another service on the node.
+            if (self::onlyOwn([$port], self::ownPorts($server)) === []) {
                 return [];
             }
+            $secret = in_array($choice['protocol'], self::WITH_PASSWORD, true);
+            if ($secret) {
+                $variables = self::withPalworldPassword($server, $variables);
+            }
 
-            return self::ask($choice['protocol'], self::hosts($server), $port, $variables);
+            return self::ask($choice['protocol'], self::hosts($server, $secret), $port, $variables);
         });
     }
 
@@ -166,22 +178,122 @@ final class GameStatus
     }
 
     /**
-     * Whether the port is one that was given to the server. The port of Palworld's remote console or REST API can come
-     * from a variable the owner of the server fills in, and the question takes the admin password along: on any other
-     * port it would go to whatever else listens there on the node.
+     * The egg variables with ADMIN_PASSWORD filled in for Palworld (TK-B12): the egg's ADMIN_PASSWORD, else another
+     * variable that holds the admin password (eggs name it differently), else AdminPassword from the server's own
+     * PalWorldSettings.ini, read through Wings. The file is read at most every ten minutes and kept encrypted. The
+     * password is never shown or written to a log.
+     *
+     * @param  array<string, string>  $variables
+     * @return array<string, string>
      */
-    private static function isOwnPort(Server $server, int $port): bool
+    private static function withPalworldPassword(Server $server, array $variables): array
     {
-        return $server->allocations()->where('port', $port)->exists();
+        $password = self::palworldPasswordFrom($variables);
+        if ($password === '') {
+            $key = 'simplify-toolkit.palworld-password.'.$server->uuid;
+            $kept = Cache::get($key);
+            if (is_string($kept)) {
+                $password = (string) rescue(fn () => Crypt::decryptString($kept), '', false);
+            } else {
+                $password = self::palworldPasswordOnServer($server);
+                Cache::put($key, Crypt::encryptString($password), 600);
+            }
+        }
+
+        return ['ADMIN_PASSWORD' => $password] + $variables;
     }
 
-    /** @return list<string> */
-    private static function hosts(Server $server): array
+    /**
+     * The admin password among the egg variables: ADMIN_PASSWORD, else a variable whose name says admin password
+     * (ADMIN_PASS, SRV_ADMIN_PW, SERVER_ADMIN_PASSWORD, …). '' when none is filled in.
+     *
+     * @param  array<string, string>  $variables
+     */
+    public static function palworldPasswordFrom(array $variables): string
+    {
+        if (($variables['ADMIN_PASSWORD'] ?? '') !== '') {
+            return $variables['ADMIN_PASSWORD'];
+        }
+        ksort($variables);
+        foreach ($variables as $name => $value) {
+            if ($value !== '' && preg_match('/ADMIN_?(PASS|PASSWORD|PW|PWD)$/i', (string) $name) === 1) {
+                return $value;
+            }
+        }
+
+        return '';
+    }
+
+    private static function palworldPasswordOnServer(Server $server): string
+    {
+        foreach (self::PALWORLD_SETTINGS as $path) {
+            try {
+                $password = self::palworldIniPassword(app(DaemonFileRepository::class)->setServer($server)->getContent($path, 262144));
+            } catch (Throwable) {
+                continue;
+            }
+            if ($password !== '') {
+                return $password;
+            }
+        }
+
+        return '';
+    }
+
+    /** AdminPassword from PalWorldSettings.ini: OptionSettings=(…,AdminPassword="…",…). '' when it is not set. */
+    public static function palworldIniPassword(string $ini): string
+    {
+        if (preg_match('/[(,]\s*AdminPassword\s*=\s*(?:"((?:[^"\\\\]|\\\\.)*)"|([^,)\s]*))/i', $ini, $match) !== 1) {
+            return '';
+        }
+
+        return $match[1] !== '' ? str_replace(['\\"', '\\\\'], ['"', '\\'], $match[1]) : (string) ($match[2] ?? '');
+    }
+
+    /**
+     * The ports given to the server. A count only asks on these: a port from a variable the owner fills in, or the game
+     * port plus a number, could be another service on the node, and Palworld's question takes the admin password along.
+     *
+     * @return list<int>
+     */
+    private static function ownPorts(Server $server): array
+    {
+        $ports = array_map('intval', $server->allocations()->pluck('port')->all());
+        $ports[] = (int) $server->allocation?->port;
+
+        return array_values(array_unique($ports));
+    }
+
+    /**
+     * The ports that are the server's own, in the order given.
+     *
+     * @param  list<int>  $ports
+     * @param  list<int>  $own
+     * @return list<int>
+     */
+    public static function onlyOwn(array $ports, array $own): array
+    {
+        return array_values(array_filter($ports, fn (int $port): bool => $port > 0 && in_array($port, $own, true)));
+    }
+
+    /**
+     * The addresses to ask. With a secret (Palworld's admin password) only the node itself: the allocation's address,
+     * 127.0.0.1 or the node's host name, never the alias, which is free text and can point to another machine.
+     *
+     * @return list<string>
+     */
+    private static function hosts(Server $server, bool $secret = false): array
     {
         $allocation = $server->allocation;
         $node = (string) parse_url($server->node->getConnectionAddress(), PHP_URL_HOST);
 
-        return StatusPing::targets($allocation?->ip, $allocation?->ip_alias, $node, PlayerCounts::useAlias());
+        return self::askHosts($allocation?->ip, $allocation?->ip_alias, $node, $secret, PlayerCounts::useAlias());
+    }
+
+    /** @return list<string> the addresses to ask; with a secret never the alias */
+    public static function askHosts(?string $ip, ?string $alias, string $node, bool $secret, bool $useAlias): array
+    {
+        return StatusPing::targets($ip, $alias, $node, ! $secret && $useAlias);
     }
 
     /**
@@ -249,7 +361,7 @@ final class GameStatus
 
     /**
      * Palworld: who is online from its remote console (ShowPlayers), and the most players from the egg's MAX_PLAYERS.
-     * Only while the remote console is on; the callers ask only on a port that is given to the server (isOwnPort).
+     * Only while the remote console is on; the callers ask only on a port that is given to the server (ownPorts).
      *
      * @param  list<string>  $hosts
      * @param  array<string, string>  $variables
