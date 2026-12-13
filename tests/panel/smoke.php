@@ -758,14 +758,13 @@ step('other Steam games show players on their card from Steam\'s server query, a
 });
 step('Player counts: an egg\'s protocol and query port are chosen in its Edit window, kept until Save, and used by the card', function () use ($admin) {
     $egg = Egg::factory()->create(['name' => 'Smoke FiveM', 'features' => []]);
+    $server = Server::factory()->create(['owner_id' => $admin->id, 'egg_id' => $egg->id]);
+    // The query port in the variable is one of the server's own (here its game port): a count never asks another port.
+    $queryPort = (int) $server->allocation->port;
     EggVariable::query()->create([
         'egg_id' => $egg->id, 'name' => 'Query port', 'description' => 'The query port', 'env_variable' => 'QUERY_PORT',
-        'default_value' => '30121', 'user_viewable' => true, 'user_editable' => false, 'rules' => ['nullable', 'integer'], 'sort' => 1,
+        'default_value' => (string) $queryPort, 'user_viewable' => true, 'user_editable' => false, 'rules' => ['nullable', 'integer'], 'sort' => 1,
     ]);
-    $server = Server::factory()->create(['owner_id' => $admin->id, 'egg_id' => $egg->id]);
-    // The query port is the server's own: a count never asks another port on the node.
-    Allocation::query()->whereKey($server->allocation_id)->update(['ip' => '127.0.0.1', 'port' => 30121, 'server_id' => $server->id]);
-    $server = $server->fresh();
     $id = (string) $egg->id;
     $form = Livewire::actingAs($admin)->test(ToolkitSettingsForm::class)
         ->assertSee(__('simplify-toolkit::counts.title'))->assertSee('Smoke FiveM')
@@ -792,7 +791,7 @@ step('Player counts: an egg\'s protocol and query port are chosen in its Edit wi
         throw new RuntimeException('Save did not store the choice: '.json_encode([PlayerCounts::forEgg($egg->id), PlayerCounts::useAlias()]));
     }
     // FiveM's answer on the query port from the variable, through the panel's HTTP client.
-    Http::fake(['*:30121/dynamic.json' => Http::response(['clients' => 5, 'sv_maxclients' => 32, 'hostname' => 'x'])]);
+    Http::fake(['*:'.$queryPort.'/dynamic.json' => Http::response(['clients' => 5, 'sv_maxclients' => 32, 'hostname' => 'x'])]);
     Cache::forget('simplify-toolkit.game-status.'.$server->uuid);
     $info = ServerInfo::for($server);
     if (($info['players'] ?? null) !== 5 || ($info['max_players'] ?? null) !== 32) {
