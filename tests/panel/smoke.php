@@ -1081,7 +1081,8 @@ step('ARK: Survival Ascended and Factorio: the remote console is asked only on t
         if ($asked !== (($variables['RCON_ENABLED'] ?? '1') === '1')) {
             throw new RuntimeException($game.($asked ? ' asked a console that is switched off' : ' did not ask the console on the server\'s own port'));
         }
-        $given->delete();
+        // Straight in the table: Pelican's model refuses to delete an allocation that a server has.
+        Allocation::query()->whereKey($given->id)->toBase()->delete();
     }
     fclose($other);
 });
