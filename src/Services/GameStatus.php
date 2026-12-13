@@ -243,7 +243,7 @@ final class GameStatus
             return '';
         }
 
-        return ($match[1] ?? '') !== '' ? str_replace(['\\"', '\\\\'], ['"', '\\'], $match[1]) : (string) ($match[2] ?? '');
+        return $match[1] !== '' ? str_replace(['\\"', '\\\\'], ['"', '\\'], $match[1]) : (string) ($match[2] ?? '');
     }
 
     /**
