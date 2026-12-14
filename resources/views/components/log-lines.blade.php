@@ -1,1 +1,1 @@
-<pre class="sm-log">{{ implode("\n", $lines) }}</pre>
+<pre class="tk-log">{{ implode("\n", $lines) }}</pre>

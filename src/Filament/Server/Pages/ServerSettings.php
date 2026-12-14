@@ -241,7 +241,7 @@ final class ServerSettings extends Page implements HasSchemas
         ];
         $contents = View::make('simplify-toolkit::components.settings-contents')->viewData(['contents' => $this->contents()])
             ->columnSpan(['default' => 'full', 'lg' => 1]);
-        $body = Group::make($sections)->columnSpan(['default' => 'full', 'lg' => 4])->extraAttributes(['class' => 'sm-settings-body']);
+        $body = Group::make($sections)->columnSpan(['default' => 'full', 'lg' => 4])->extraAttributes(['class' => 'tk-settings-body']);
         $columns = ['default' => 1, 'lg' => 5];
 
         return $schema->statePath('data')->model($server)->components(self::withCore()
@@ -275,12 +275,12 @@ final class ServerSettings extends Page implements HasSchemas
                     ->formatStateUsing(fn () => user()?->username.'.'.$server->uuid_short),
                 // The icon the panel shows for this server, with its buttons under a label like the fields beside it.
                 Group::make([
-                    Text::make(new HtmlString('<span class="sm-settings-icon-label">'.e(__('simplify-toolkit::toolkit.settings_page.panel_icon')).'</span>')),
+                    Text::make(new HtmlString('<span class="tk-settings-icon-label">'.e(__('simplify-toolkit::toolkit.settings_page.panel_icon')).'</span>')),
                     Actions::make([
                         UploadIcon::make()->authorize(fn () => $this->can(SubuserPermission::SettingsChangeIcon)),
                         DeleteIcon::make()->iconStoragePath(Server::getIconStoragePath())->authorize(fn () => $this->can(SubuserPermission::SettingsChangeIcon)),
                     ]),
-                ])->extraAttributes(['class' => 'sm-settings-icon-field'])->visible(fn () => $this->can(SubuserPermission::SettingsChangeIcon)),
+                ])->extraAttributes(['class' => 'tk-settings-icon-field'])->visible(fn () => $this->can(SubuserPermission::SettingsChangeIcon)),
             ]);
     }
 
@@ -374,7 +374,7 @@ final class ServerSettings extends Page implements HasSchemas
                     ? Select::make('image')->label(trans('server/startup.docker_image'))->options(array_flip($images))
                         ->selectablePlaceholder(false)->disabled(! $this->can(SubuserPermission::StartupDockerImage))
                     : TextInput::make('image')->label(trans('server/startup.docker_image'))->disabled()->dehydrated(false),
-                Text::make(fn () => new HtmlString('<code class="sm-command">'.e($this->startupPreview()).'</code>'))->columnSpanFull(),
+                Text::make(fn () => new HtmlString('<code class="tk-command">'.e($this->startupPreview()).'</code>'))->columnSpanFull(),
                 Repeater::make('variables')->label(trans('server/startup.variables'))->columnSpanFull()
                     ->grid(['default' => 1, 'md' => 2, 'xl' => 3])
                     ->addable(false)->deletable(false)->reorderable(false)->disabled(! $update)
@@ -414,7 +414,7 @@ final class ServerSettings extends Page implements HasSchemas
     {
         return Section::make(trans('server/setting.server_info.limits.title'))->icon('tabler-chart-bar')
             ->extraAttributes(['id' => 'settings-limits'])->contained(! self::withCore())
-            ->schema([Text::make(fn () => new HtmlString('<span class="sm-limits">'.implode('', array_map(
+            ->schema([Text::make(fn () => new HtmlString('<span class="tk-limits">'.implode('', array_map(
                 fn (array $limit) => '<span>'.e($limit[0]).' <b>'.e($limit[1]).'</b></span>',
                 $this->limits(),
             )).'</span>'))]);

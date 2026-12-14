@@ -47,7 +47,7 @@ const measure = () => page.evaluate(() => {
   const box = (el) => { if (!el) return null; const r = el.getBoundingClientRect(); return { top: Math.round(r.top), bottom: Math.round(r.bottom), left: Math.round(r.left), right: Math.round(r.right) }; };
   const name = (el) => el.tagName.toLowerCase() + (el.id ? '#' + el.id : '') + [...el.classList].slice(0, 4).map((c) => '.' + c).join('');
   const shown = (el) => !!el && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
-  const form = document.querySelector('form.sm-settings');
+  const form = document.querySelector('form.tk-settings');
   const title = form && form.querySelector('.fi-section-header-heading');
   // The words themselves (the heading is a block as wide as the card): the title and the subtitle under it.
   const words = (el) => { if (!el) return null; const range = document.createRange(); range.selectNodeContents(el); const r = range.getBoundingClientRect(); return { top: Math.round(r.top), bottom: Math.round(r.bottom), left: Math.round(r.left), right: Math.round(r.right) }; };
@@ -58,15 +58,15 @@ const measure = () => page.evaluate(() => {
   for (const el of [document.documentElement, ...document.querySelectorAll('.fi-main, .fi-main *')]) {
     const style = getComputedStyle(el);
     const scrolls = el === document.documentElement || ['auto', 'scroll'].includes(style.overflowX);
-    if (!scrolls || el.scrollWidth <= el.clientWidth + 1 || el.closest('.sm-settings-contents, .sm-command, .fi-modal, .fi-dropdown-panel, .fi-ta-content')) continue;
+    if (!scrolls || el.scrollWidth <= el.clientWidth + 1 || el.closest('.tk-settings-contents, .tk-command, .fi-modal, .fi-dropdown-panel, .fi-ta-content')) continue;
     const edge = el.getBoundingClientRect().left + el.clientWidth;
     const out = [...el.querySelectorAll('*')].filter((child) => shown(child) && child.getBoundingClientRect().right > edge + 1).slice(-3).map((child) => ({ el: name(child), right: Math.round(child.getBoundingClientRect().right), edge: Math.round(edge) }));
     sideways.push({ el: name(el), scrollWidth: el.scrollWidth, clientWidth: el.clientWidth, out });
   }
   // The server icon's upload button (Pelican's UploadIcon) and the label of the field it stands in.
-  const upload = [...document.querySelectorAll('form.sm-settings button')].find((b) => shown(b) && /icon/i.test((b.getAttribute('x-tooltip') || '') + (b.getAttribute('aria-label') || '') + (b.getAttribute('title') || '')));
-  const field = upload && upload.closest('.sm-settings-icon-field');
-  return { title: title ? title.textContent.trim() : null, titleBox: words(title), subtitleBox: words(subtitle), actionsBox: box(actions), sideways, upload: !!upload, iconLabel: field ? (field.querySelector('.sm-settings-icon-label')?.textContent.trim() || '') : null };
+  const upload = [...document.querySelectorAll('form.tk-settings button')].find((b) => shown(b) && /icon/i.test((b.getAttribute('x-tooltip') || '') + (b.getAttribute('aria-label') || '') + (b.getAttribute('title') || '')));
+  const field = upload && upload.closest('.tk-settings-icon-field');
+  return { title: title ? title.textContent.trim() : null, titleBox: words(title), subtitleBox: words(subtitle), actionsBox: box(actions), sideways, upload: !!upload, iconLabel: field ? (field.querySelector('.tk-settings-icon-label')?.textContent.trim() || '') : null };
 });
 
 // What is cut off on the right of the page's content: wider than the content card or the screen, and not inside a box
@@ -124,7 +124,7 @@ async function pluginsPage() {
 
 async function quickCommands() {
   await goto(urls.servers[SERVER]);
-  await page.waitForSelector('#terminal > .sm-quick-commands', { timeout: 15000 }).catch(() => {});
+  await page.waitForSelector('#terminal > .tk-quick-commands', { timeout: 15000 }).catch(() => {});
   await sleep(500);
   await page.screenshot({ path: path.join(out, `${stand}-console.png`) }).catch(() => {});
   const small = await page.screenshot({ type: 'jpeg', quality: 45 }).catch(() => null);
@@ -133,7 +133,7 @@ async function quickCommands() {
     const box = (el) => { if (!el) return null; const r = el.getBoundingClientRect(); return { top: Math.round(r.top), bottom: Math.round(r.bottom), left: Math.round(r.left), right: Math.round(r.right) }; };
     const input = document.getElementById('send-command');
     return {
-      row: box(document.querySelector('#terminal > .sm-quick-commands')),
+      row: box(document.querySelector('#terminal > .tk-quick-commands')),
       title: box(document.querySelector('#terminal > .ps-console-title')),
       terminal: box(document.getElementById('terminal')),
       line: box(input && (input.closest('div:has(> #send-command)') || input)),

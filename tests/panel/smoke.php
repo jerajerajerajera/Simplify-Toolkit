@@ -315,11 +315,11 @@ step('the MOTD editor brings its script as a Livewire asset, and the Plugins and
     }
     // One column that cannot grow past the page: a long plugin name pushed the Install buttons off a phone's screen.
     $css = view('simplify-toolkit::assets.pages-css')->render();
-    if (! str_contains($css, '.sm-columns { display: grid; grid-template-columns: minmax(0, 1fr);')) {
+    if (! str_contains($css, '.tk-columns { display: grid; grid-template-columns: minmax(0, 1fr);')) {
         throw new RuntimeException('the columns of the Plugins page can grow wider than the screen again');
     }
     // The same for a section without a card on the Settings page: its one column grew as wide as its description.
-    if (! str_contains($css, '.sm-settings .fi-section.fi-section-not-contained { grid-template-columns: minmax(0, 1fr); }')) {
+    if (! str_contains($css, '.tk-settings .fi-section.fi-section-not-contained { grid-template-columns: minmax(0, 1fr); }')) {
         throw new RuntimeException('a section of the Settings page can grow wider than the screen again');
     }
 });
@@ -429,10 +429,10 @@ step('the Players page lists whitelist, operators and bans from their files', fu
         throw new RuntimeException('lists: '.json_encode($lists));
     }
     // A head that does not load gives way to the user icon underneath (style audit: no broken images).
-    $page->assertSee(__('simplify-toolkit::players.offline'))->assertSeeHtml('sm-face')->assertSeeHtml('x-on:error="$el.remove()"');
+    $page->assertSee(__('simplify-toolkit::players.offline'))->assertSeeHtml('tk-face')->assertSeeHtml('x-on:error="$el.remove()"');
     // A long whitelist scrolls inside its own box instead of running over Operators and Banned players (B9, 1.2.1).
-    $page->assertSeeHtml('class="sm-side is-lists"');
-    if (! str_contains(view('simplify-toolkit::assets.pages-css')->render(), '.sm-side.is-lists > .fi-section > .fi-section-content-ctn { flex: 1; min-height: 0; overflow-y: auto;')) {
+    $page->assertSeeHtml('class="tk-side is-lists"');
+    if (! str_contains(view('simplify-toolkit::assets.pages-css')->render(), '.tk-side.is-lists > .fi-section > .fi-section-content-ctn { flex: 1; min-height: 0; overflow-y: auto;')) {
         throw new RuntimeException('the lists on the Players page no longer scroll inside their own box');
     }
 });
@@ -506,7 +506,7 @@ step('while the files cannot be reached the MOTD editor is switched off as well,
             throw new RuntimeException('the page does not see that the files cannot be reached');
         }
         // The other fields are switched off by Filament; the editor is Toolkit's own and stayed open for typing.
-        if (! preg_match('/class="sm-motd"[^>]*\sinert\s/', $page->html())) {
+        if (! preg_match('/class="tk-motd"[^>]*\sinert\s/', $page->html())) {
             throw new RuntimeException('the MOTD editor is still open while the files cannot be reached');
         }
         $page->set('data.game.motd', 'Changed while offline')->call('save')->assertHasErrors('data');
@@ -572,12 +572,12 @@ step('quick commands come with the console of a Minecraft server, and not with o
     Filament::setCurrentPanel(Filament::getPanel('server'));
     Filament::setTenant($paper);
     $html = (string) FilamentView::renderHook(PanelsRenderHook::CONTENT_END, scopes: Console::class);
-    if (! str_contains($html, 'sm-quick-commands') || ! str_contains($html, 'time set day')) {
+    if (! str_contains($html, 'tk-quick-commands') || ! str_contains($html, 'time set day')) {
         throw new RuntimeException('no quick commands on the console of a Minecraft server');
     }
     $rust = Server::query()->whereHas('egg', fn ($egg) => $egg->where('name', 'Rust'))->firstOrFail();
     Filament::setTenant($rust);
-    if (str_contains((string) FilamentView::renderHook(PanelsRenderHook::CONTENT_END, scopes: Console::class), 'sm-quick-commands')) {
+    if (str_contains((string) FilamentView::renderHook(PanelsRenderHook::CONTENT_END, scopes: Console::class), 'tk-quick-commands')) {
         throw new RuntimeException('quick commands on the console of Rust');
     }
 });
@@ -600,7 +600,7 @@ step('the Plugins page finds plugins for the version the server runs', function 
     ];
     Filament::setTenant($paper);
     // The page opens with its boxes only; load() (wire:init) fills them.
-    $page = Livewire::actingAs($admin)->test(Packages::class)->assertSet('loaded', false)->assertSee('sm-skeleton')
+    $page = Livewire::actingAs($admin)->test(Packages::class)->assertSet('loaded', false)->assertSee('tk-skeleton')
         ->call('load')->assertSet('loaded', true)
         ->assertSet('context.loader', 'paper')->assertSet('context.minecraft', '1.21.4')->assertSet('unreachable', false)
         ->assertSee('Smoke Edit')->assertSee('Chunky');
@@ -608,7 +608,7 @@ step('the Plugins page finds plugins for the version the server runs', function 
         throw new RuntimeException('installed: '.json_encode($page->get('installed')));
     }
     // On a phone the button in a box's head goes under the title (style audit phone390).
-    if (! str_contains(view('simplify-toolkit::assets.pages-css')->render(), '.sm-columns :is(.fi-section-header, .fi-section-header-content):has(> .fi-section-header-after-ctn) { flex-wrap: wrap; }')) {
+    if (! str_contains(view('simplify-toolkit::assets.pages-css')->render(), '.tk-columns :is(.fi-section-header, .fi-section-header-content):has(> .fi-section-header-after-ctn) { flex-wrap: wrap; }')) {
         throw new RuntimeException('the phone rule for buttons in a box\'s head is missing');
     }
 });
