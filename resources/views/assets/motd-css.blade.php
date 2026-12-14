@@ -17,7 +17,7 @@
 .tk-motd-head { display: flex; justify-content: space-between; gap: .75rem; min-width: 0; color: #fff; font: 15px/24px ui-monospace, monospace; text-shadow: 1px 1px #000; }
 .tk-motd-head span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tk-motd-head span:last-child { flex: none; color: #aaa; }
-.tk-motd-field { position: relative; min-width: 0; height: 26px; border-radius: .25rem; }
+.tk-motd-field { position: relative; min-width: 0; height: 26px; border-radius: calc(var(--ps-radius-field, 10px) * .4); }
 .tk-motd-field:hover { background: rgb(255 255 255 / .04); }
 .tk-motd-field:focus-within { background: rgb(255 255 255 / .06); outline: 1px solid rgb(255 255 255 / .35); }
 .tk-motd-mirror,

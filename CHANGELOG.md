@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- For custom CSS and themes: every CSS class of Toolkit now starts with `tk-` (was `sm-`), one prefix per plugin. The quick commands row keeps `sm-quick-commands` as well for one version, for older Simplify versions.
+- For custom CSS and themes: every CSS class of Toolkit now starts with `tk-` (was `sm-`), one prefix per plugin. Toolkit's buttons, fields and chips take their corners and button height from Simplify's part tokens (`--ps-radius-btn`, `--ps-radius-field`, `--ps-radius-badge`, `--ps-btn-h`), so a theme reaches them too; with Simplify's own look nothing changes. The quick commands row keeps `sm-quick-commands` as well for one version, for older Simplify versions.
 
 - Faster player counts after a start: when a game did not answer while the server was still starting, Toolkit asks again as soon as the server runs, and in the first five minutes after the start it asks again after 30 seconds instead of two minutes. Thanks to Markus for the idea.
 - Plugins & mods: tick plugins or mods and choose Update selected, or Update all in the head of the installed list. Each gets its newest release for the server's version, one after another; one that is only made for another version is skipped and named (its own Update still asks first).
