@@ -50,6 +50,7 @@ use Simplify\Toolkit\Services\CounterPlugins;
 use Simplify\Toolkit\Services\GameKind;
 use Simplify\Toolkit\Services\GameStatus;
 use Simplify\Toolkit\Services\Keys;
+use Simplify\Toolkit\Services\Packages as ServerPackages;
 use Simplify\Toolkit\Services\PlayerCounter;
 use Simplify\Toolkit\Services\PlayerCounts;
 use Simplify\Toolkit\Services\RestartReminder;
@@ -679,8 +680,29 @@ step('updating a plugin installs its newest release, and asks first when that is
             || Package::query()->where('server_id', $paper->id)->value('version') !== '2.0') {
             throw new RuntimeException('not updated: '.json_encode(array_keys(FakeFiles::$files)));
         }
+        // Update selected (Jeroen 14-12): the ticked files get their newest release that fits; one only made for
+        // another version is skipped and named, never installed without asking.
+        $newest = $release('2.1', '1.21.4');
+        $page->set('chosen', ['SmokeEdit-2.0.jar'])->callAction('updateSelected')->assertSet('chosen', []);
+        if (! isset(FakeFiles::$files['/plugins/SmokeEdit-2.1.jar']) || isset(FakeFiles::$files['/plugins/SmokeEdit-2.0.jar'])) {
+            throw new RuntimeException('Update selected did not update the ticked plugin: '.json_encode(array_keys(FakeFiles::$files)));
+        }
         $newest = $release('3.0', '1.20.6');
-        $page->callAction('update', arguments: ['file' => 'SmokeEdit-2.0.jar', 'title' => 'Smoke Edit'])->assertActionMounted('updateAnyway');
+        $page->set('chosen', ['SmokeEdit-2.1.jar'])->callAction('updateSelected');
+        if (isset(FakeFiles::$files['/plugins/SmokeEdit-3.0.jar']) || ! isset(FakeFiles::$files['/plugins/SmokeEdit-2.1.jar'])) {
+            throw new RuntimeException('Update selected installed a release for another version without asking');
+        }
+        $plans = [
+            ServerPackages::plan(null, 'x'),
+            ServerPackages::plan(['installable' => true, 'version_id' => 'a', 'fits' => true], 'a'),
+            ServerPackages::plan(['installable' => true, 'version_id' => 'b', 'fits' => true], 'a'),
+            ServerPackages::plan(['installable' => true, 'version_id' => 'b', 'fits' => false], 'a'),
+            ServerPackages::plan(['installable' => false, 'version_id' => 'b', 'fits' => true], 'a'),
+        ];
+        if ($plans !== ['failed', 'current', 'update', 'skipped', 'failed']) {
+            throw new RuntimeException('Update all plans wrong: '.json_encode($plans));
+        }
+        $page->callAction('update', arguments: ['file' => 'SmokeEdit-2.1.jar', 'title' => 'Smoke Edit'])->assertActionMounted('updateAnyway');
         if (isset(FakeFiles::$files['/plugins/SmokeEdit-3.0.jar'])) {
             throw new RuntimeException('a release for another version was installed without asking');
         }

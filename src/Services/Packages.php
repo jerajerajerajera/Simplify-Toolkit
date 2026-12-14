@@ -13,6 +13,7 @@ use Simplify\Toolkit\Models\Package;
 use Simplify\Toolkit\Models\ServerChoice;
 use Simplify\Toolkit\Services\Sources\Catalog;
 use Simplify\Toolkit\Services\Sources\Versions;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 use Throwable;
 
 /**
@@ -288,6 +289,73 @@ final class Packages
         }
 
         return $this->install($package->key, $anyway, ['title' => $package->title, 'icon' => $package->icon, 'page' => $package->page]);
+    }
+
+    /**
+     * Update all and Update selected (Jeroen 14-12): the newest release for each chosen plugin or mod, one after another.
+     * A release that is only made for another version is skipped (its own Update asks first); one that cannot be
+     * installed is named. The sites are asked once per 24 files instead of once per file.
+     *
+     * @param  list<string>  $files
+     * @return array{updated: list<string>, current: int, skipped: list<string>, failed: list<string>}
+     */
+    public function updateMany(array $files): array
+    {
+        $bases = array_values(array_unique(array_map(fn ($file) => (string) preg_replace('/\.disabled$/i', '', self::checkName((string) $file)), $files)));
+        $result = ['updated' => [], 'current' => 0, 'skipped' => [], 'failed' => []];
+        $packages = Package::query()->where('server_id', $this->server->id)->whereIn('filename', $bases)->get();
+        if ($packages->isEmpty()) {
+            return $result;
+        }
+        $context = $this->context();
+        abort_if($context['loader'] === '' || $context['minecraft'] === '', 422, __('simplify-toolkit::packages.choose_first'));
+        $releases = [];
+        foreach (array_chunk($packages->pluck('key')->unique()->values()->all(), 24) as $keys) {
+            $releases += $this->catalog->releases($keys, $context['kind'], $context['loader'], $context['minecraft']);
+        }
+        foreach ($packages as $package) {
+            $name = (string) $package->title;
+            $plan = self::plan($releases[$package->key] ?? null, (string) $package->version_id);
+            if ($plan === 'current') {
+                $result['current']++;
+
+                continue;
+            }
+            if ($plan !== 'update') {
+                $result[$plan][] = $name;
+
+                continue;
+            }
+            try {
+                $this->install($package->key, false, ['title' => $package->title, 'icon' => $package->icon, 'page' => $package->page]);
+                $result['updated'][] = $name;
+            } catch (HttpException $refused) {
+                $result[$refused->getStatusCode() === 409 ? 'skipped' : 'failed'][] = $name;
+            } catch (Throwable $error) {
+                report($error);
+                $result['failed'][] = $name;
+            }
+        }
+
+        return $result;
+    }
+
+    /**
+     * What Update all does with one installed file: 'current' (has the newest), 'update', 'skipped' (newest is for
+     * another version) or 'failed' (no release, or one that cannot be installed from here).
+     *
+     * @param  array<string, mixed>|null  $release
+     */
+    public static function plan(?array $release, string $versionId): string
+    {
+        if (! is_array($release) || ! ($release['installable'] ?? false)) {
+            return 'failed';
+        }
+        if (($release['version_id'] ?? '') !== '' && $release['version_id'] === $versionId) {
+            return 'current';
+        }
+
+        return ($release['fits'] ?? false) ? 'update' : 'skipped';
     }
 
     /**

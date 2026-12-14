@@ -102,6 +102,13 @@
         <div class="sm-side">
             <div @if ($watching) wire:poll.15s="checkStart" @endif>
                 <x-filament::section :heading="__('simplify-toolkit::packages.'.($mods ? 'installed_mods' : 'installed_plugins'))" :description="__('simplify-toolkit::packages.restart_help')">
+                    {{-- Update all, or Update selected while a row is ticked, in the card's head (P-8). --}}
+                    @if ($loaded)
+                        <x-slot name="afterHeader">
+                            {{ ($this->updateSelectedAction)->size('sm') }}
+                            {{ ($this->updateAllAction)->size('sm') }}
+                        </x-slot>
+                    @endif
                     @if (! $loaded)
                         <ul class="sm-list sm-skeleton" aria-busy="true">
                             @for ($row = 0; $row < 4; $row++)
@@ -155,6 +162,12 @@
                         @endif
                         @forelse ($rows as $item)
                             <li @class(['sm-row is-compact', 'is-off' => ! $item['enabled']]) wire:key="file-{{ $item['file'] }}">
+                                @if ($canUpdate && $item['key'] !== '')
+                                    <input type="checkbox" class="fi-checkbox-input sm-tick" value="{{ $item['file'] }}" wire:model.live="chosen"
+                                        aria-label="{{ __('simplify-toolkit::packages.select', ['name' => $item['title']]) }}">
+                                @elseif ($canUpdate)
+                                    <span class="sm-tick" aria-hidden="true"></span>
+                                @endif
                                 <div class="sm-body">
                                     @if ($item['page'])
                                         <a href="{{ $item['page'] }}" target="_blank" rel="noopener" class="sm-title" style="display: block">{{ $item['title'] }}</a>
