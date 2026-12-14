@@ -37,7 +37,7 @@ a.tk-title:hover, .tk-meta a:hover { text-decoration: underline; }
 .tk-search { margin-bottom: 1rem; }
 /* The site choice under the search field: small pills, the chosen one in the accent colour. */
 .tk-sites { display: flex; flex-wrap: wrap; gap: .375rem; margin-top: .5rem; }
-.tk-site { padding: .25rem .625rem; border: 1px solid var(--ps-line, var(--gray-200)); border-radius: 999px; background: transparent; color: var(--ps-muted, var(--gray-600)); font: inherit; font-size: .75rem; cursor: pointer; }
+.tk-site { padding: .25rem .625rem; border: 1px solid var(--ps-line, var(--gray-200)); border-radius: var(--ps-radius-badge, 999px); background: transparent; color: var(--ps-muted, var(--gray-600)); font: inherit; font-size: .75rem; cursor: pointer; }
 .dark .tk-site { border-color: var(--ps-line, var(--gray-700)); color: var(--ps-muted, var(--gray-400)); }
 .tk-site:hover { color: var(--ps-accent, var(--primary-600)); }
 .tk-site[aria-pressed="true"] { border-color: transparent; background: color-mix(in srgb, var(--ps-accent, var(--primary-600)) 14%, transparent); color: var(--ps-accent, var(--primary-600)); font-weight: 600; }
@@ -71,7 +71,7 @@ a.tk-title:hover, .tk-meta a:hover { text-decoration: underline; }
 .tk-search + .tk-title { display: block; margin-top: .5rem; }
 /* Icon buttons in a row look like Simplify's own icon buttons: a quiet bordered square, the icon turns the accent
    colour on hover. Simplify's colours when it is installed, Pelican's otherwise. */
-.tk-actions :is(.fi-icon-btn, .tk-icon-btn) { display: inline-grid; place-items: center; width: var(--ps-h, 36px); height: var(--ps-h, 36px); margin: 0; border: 1px solid var(--ps-line, var(--gray-200)); border-radius: var(--ps-radius-sm, 6px); background: var(--ps-surface, #fff); color: var(--ps-ink, var(--gray-950)); transition: background .15s, border-color .15s, color .15s; }
+.tk-actions :is(.fi-icon-btn, .tk-icon-btn) { display: inline-grid; place-items: center; width: var(--ps-btn-h, var(--ps-h, 36px)); height: var(--ps-btn-h, var(--ps-h, 36px)); margin: 0; border: 1px solid var(--ps-line, var(--gray-200)); border-radius: calc(var(--ps-radius-btn, 10px) * .7); background: var(--ps-surface, #fff); color: var(--ps-ink, var(--gray-950)); transition: background .15s, border-color .15s, color .15s; }
 .dark .tk-actions :is(.fi-icon-btn, .tk-icon-btn) { border-color: var(--ps-line, var(--gray-700)); background: var(--ps-surface, var(--gray-900)); color: var(--ps-ink, var(--gray-50)); }
 .tk-actions :is(.fi-icon-btn, .tk-icon-btn) .fi-icon { width: 18px; height: 18px; color: inherit; }
 .tk-actions :is(.fi-icon-btn, .tk-icon-btn):hover:not(:disabled) { border-color: var(--ps-accent, var(--primary-600)); background: var(--ps-raised, var(--gray-100)); color: var(--ps-accent, var(--primary-600)); }
@@ -106,7 +106,7 @@ a.tk-title:hover, .tk-meta a:hover { text-decoration: underline; }
 /* The Settings page of a server: the list of sections, the start command and the limits. Simplify's tokens (--ps-*) first,
    Pelican's own colours without Simplify. */
 .tk-settings-contents { display: flex; gap: .375rem; overflow-x: auto; scrollbar-width: none; }
-.tk-settings-contents a { display: inline-flex; align-items: center; gap: .5rem; flex: none; padding: .25rem .75rem; border-radius: 999px; border: 1px solid var(--ps-line, var(--gray-200)); font-size: .8125rem; color: var(--ps-muted, var(--gray-600)); white-space: nowrap; }
+.tk-settings-contents a { display: inline-flex; align-items: center; gap: .5rem; flex: none; padding: .25rem .75rem; border-radius: var(--ps-radius-badge, 999px); border: 1px solid var(--ps-line, var(--gray-200)); font-size: .8125rem; color: var(--ps-muted, var(--gray-600)); white-space: nowrap; }
 .tk-settings-contents a.is-open { background: color-mix(in oklab, var(--ps-accent, var(--primary-600)) 12%, transparent); border-color: transparent; color: var(--ps-accent, var(--primary-600)); font-weight: 600; }
 .tk-settings-contents a:focus-visible { outline: 2px solid var(--ps-accent, var(--primary-600)); outline-offset: 1px; }
 .tk-settings-icon { width: 1rem; height: 1rem; flex: none; }

@@ -11,6 +11,7 @@ php tests/sources.php
 php tests/start-check.php
 php tests/status-ping.php
 php tests/game-status.php
+php tests/theme-tokens.php
 php tests/game-kind.php
 php tests/counter-plugins.php
 php tests/addon.php

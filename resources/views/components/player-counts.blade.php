@@ -49,7 +49,7 @@
         .tk-counts { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
         .tk-counts-search { display: flex; align-items: center; gap: 8px; align-self: flex-end; color: var(--ps-muted, var(--gray-500)); }
         .tk-counts-search svg { width: 18px; height: 18px; }
-        .tk-counts-search input { height: 36px; width: 220px; max-width: 100%; box-sizing: border-box; padding: 0 10px; border-radius: 8px; border: 1px solid var(--ps-line, var(--gray-300)); background: transparent; color: inherit; font: inherit; font-size: .875rem; }
+        .tk-counts-search input { height: var(--ps-h, 36px); width: 220px; max-width: 100%; box-sizing: border-box; padding: 0 10px; border-radius: calc(var(--ps-radius-field, 10px) * .8); border: 1px solid var(--ps-line, var(--gray-300)); background: transparent; color: inherit; font: inherit; font-size: .875rem; }
         .dark .tk-counts-search input { border-color: var(--ps-line, rgb(255 255 255 / .15)); }
         .tk-counts-scroll { overflow-x: auto; max-width: 100%; }
         .tk-counts table { width: 100%; min-width: 640px; border-collapse: collapse; font-size: .875rem; }
