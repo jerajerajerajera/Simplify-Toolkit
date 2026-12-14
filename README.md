@@ -105,6 +105,22 @@ Four parts are meant to be used by other add-ons, behind `class_exists()`, and k
   `Keys::get(Keys::CURSEFORGE, ?User $user): ?string` gives only that person's own key, `null` without one (without
   a user: the panel's key).
 
+## For themes and custom CSS
+
+Toolkit's stable classes are in **`resources/theme-hooks.json`**, in the shape of Simplify's list (Simplify's
+`ADDONS.md`, "Stable classes and tokens"). With Simplify 2.0 (add-on API 17) `ToolkitAddon::themeHooks()` hands them to
+Simplify, so the Themes add-on lists them next to Simplify's own. Every class starts with `tk-`; a state is an `is-…`
+class next to it (`.tk-row.is-off`).
+
+A name in that list is a promise: it is never renamed or removed without notice. The old name keeps working next to the
+new one for at least one release, is listed under `deprecated` and named in the CHANGELOG; only a new major version
+removes it. `tests/theme-hooks.php` fails when a listed class is missing from the markup, or leaves the list without a
+deprecation (`tests/theme-hooks.names` holds every name ever promised). Everything not in the list, such as the order of
+elements or a `span` inside a row, can change in any release: style a part by its class, never by its place.
+
+Buttons, fields and chips take their corners and button height from Simplify's part tokens (`--ps-radius-btn`,
+`--ps-radius-field`, `--ps-radius-badge`, `--ps-btn-h`), so a theme that changes those reaches Toolkit too.
+
 ## For other plugins: player counters
 
 Any Pelican plugin can count the players of a game Toolkit cannot ask itself and hand the result to Toolkit, without

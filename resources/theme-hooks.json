@@ -1,0 +1,254 @@
+{
+  "about": "Toolkit's stable classes for themes and custom CSS, as blocks in the shape of Simplify's resources/theme-hooks.json (Simplify's ADDONS.md, 'Stable classes and tokens'). Simplify lists them next to its own through ToolkitAddon::themeHooks(). A name here is never renamed or removed without a deprecation: the old name keeps working for at least one release next to the new one, and the CHANGELOG says so. tests/theme-hooks.php fails when a name here is missing from the code or from tests/theme-hooks.names. name and does are English source text.",
+  "blocks": [
+    {
+      "id": "tk-quick-commands",
+      "name": "Quick commands",
+      "page": "server",
+      "class": "tk-quick-commands",
+      "does": "The row of quick commands above a Minecraft console's command line",
+      "parts": [
+        {
+          "class": "tk-quick-command",
+          "does": "One quick command"
+        }
+      ],
+      "states": [],
+      "vars": [],
+      "since": 17
+    },
+    {
+      "id": "tk-columns",
+      "name": "Toolkit page columns",
+      "page": "server",
+      "class": "tk-columns",
+      "does": "The list and the side column of the Plugins, Mods and Players pages",
+      "parts": [
+        {
+          "class": "tk-side",
+          "does": "The side column: search, sites and other lists"
+        }
+      ],
+      "states": [
+        {
+          "selector": ".tk-side.is-lists",
+          "does": "A side column that holds more lists"
+        }
+      ],
+      "vars": [],
+      "since": 17
+    },
+    {
+      "id": "tk-list",
+      "name": "Toolkit list",
+      "page": "server",
+      "class": "tk-list",
+      "does": "A list on the Plugins, Mods and Players pages",
+      "parts": [
+        {
+          "class": "tk-row",
+          "does": "One row: a plugin, a mod, a pack or a player"
+        },
+        {
+          "class": "tk-thumb",
+          "does": "The picture or face of a row"
+        },
+        {
+          "class": "tk-title",
+          "does": "The name in a row"
+        },
+        {
+          "class": "tk-meta",
+          "does": "The line under the name"
+        },
+        {
+          "class": "tk-actions",
+          "does": "The buttons of a row"
+        },
+        {
+          "class": "tk-icon-btn",
+          "does": "A button with only an icon"
+        },
+        {
+          "class": "tk-search",
+          "does": "The search field"
+        },
+        {
+          "class": "tk-site",
+          "does": "A site to search, as a chip"
+        },
+        {
+          "class": "tk-note",
+          "does": "A message above or in the list"
+        },
+        {
+          "class": "tk-empty",
+          "does": "What the list shows while it is empty"
+        }
+      ],
+      "states": [
+        {
+          "selector": ".tk-row.is-off",
+          "does": "A plugin or mod that is switched off"
+        },
+        {
+          "selector": ".tk-row.is-compact",
+          "does": "A row of the installed list"
+        },
+        {
+          "selector": ".tk-note.is-warn",
+          "does": "A warning"
+        },
+        {
+          "selector": ".tk-note.is-danger",
+          "does": "An error"
+        },
+        {
+          "selector": ".tk-icon-btn.is-danger",
+          "does": "A button that removes something"
+        }
+      ],
+      "vars": [],
+      "since": 17
+    },
+    {
+      "id": "tk-settings",
+      "name": "Minecraft settings",
+      "page": "server",
+      "class": "tk-settings",
+      "does": "Toolkit's Settings page of a Minecraft server",
+      "parts": [
+        {
+          "class": "tk-settings-contents",
+          "does": "The section links at the top"
+        },
+        {
+          "class": "tk-settings-body",
+          "does": "The sections"
+        },
+        {
+          "class": "tk-settings-icon-field",
+          "does": "The server icon field"
+        },
+        {
+          "class": "tk-settings-icon-label",
+          "does": "The server icon's label"
+        }
+      ],
+      "states": [],
+      "vars": [],
+      "since": 17
+    },
+    {
+      "id": "tk-motd",
+      "name": "MOTD editor",
+      "page": "server",
+      "class": "tk-motd",
+      "does": "The message of the day editor, on the Settings page and in the Server Maker",
+      "parts": [
+        {
+          "class": "tk-motd-toolbar",
+          "does": "The colour and style buttons"
+        },
+        {
+          "class": "tk-motd-swatch",
+          "does": "One colour"
+        },
+        {
+          "class": "tk-motd-row",
+          "does": "One line of the preview"
+        },
+        {
+          "class": "tk-motd-icon",
+          "does": "The server icon in the preview"
+        },
+        {
+          "class": "tk-motd-field",
+          "does": "A line you type in"
+        },
+        {
+          "class": "tk-motd-mirror",
+          "does": "The coloured text of a line"
+        },
+        {
+          "class": "tk-motd-meta",
+          "does": "The note under the preview"
+        }
+      ],
+      "states": [],
+      "vars": [],
+      "since": 17
+    },
+    {
+      "id": "tk-log",
+      "name": "Log lines",
+      "page": "server",
+      "class": "tk-log",
+      "does": "Lines of a log or a command's answer",
+      "parts": [],
+      "states": [],
+      "vars": [],
+      "since": 17
+    },
+    {
+      "id": "tk-counts",
+      "name": "Player counts",
+      "page": "admin",
+      "class": "tk-counts",
+      "does": "The list of eggs under Simplify settings › Add-ons › Toolkit › Player counts",
+      "parts": [
+        {
+          "class": "tk-counts-search",
+          "does": "The search field"
+        },
+        {
+          "class": "tk-counts-name",
+          "does": "The egg's name"
+        },
+        {
+          "class": "tk-counts-protocol",
+          "does": "How the egg counts players"
+        },
+        {
+          "class": "tk-counts-dot",
+          "does": "The dot before the protocol"
+        },
+        {
+          "class": "tk-counts-note",
+          "does": "The note under the protocol"
+        }
+      ],
+      "states": [],
+      "vars": [],
+      "since": 17
+    },
+    {
+      "id": "tk-connection",
+      "name": "CurseForge connection",
+      "page": "admin",
+      "class": "tk-connection",
+      "does": "The CurseForge key card in Toolkit's settings",
+      "parts": [
+        {
+          "class": "tk-connection-icon",
+          "does": "The icon"
+        },
+        {
+          "class": "tk-connection-text",
+          "does": "The text"
+        }
+      ],
+      "states": [],
+      "vars": [],
+      "since": 17
+    }
+  ],
+  "deprecated": [
+    {
+      "name": "sm-quick-commands",
+      "use": "tk-quick-commands",
+      "since": "2.0.0",
+      "until": "3.0.0"
+    }
+  ]
+}
