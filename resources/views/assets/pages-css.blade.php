@@ -10,6 +10,7 @@
 .sm-row { display: flex; align-items: flex-start; gap: .75rem; padding: .75rem 0; }
 .sm-row.is-compact { align-items: center; padding: .5rem 0; }
 .sm-row.is-off .sm-body { opacity: .55; }
+.sm-tick { flex: none; width: 1rem; height: 1rem; margin: 0; }
 .sm-thumb { width: 2.5rem; height: 2.5rem; flex: none; border-radius: .375rem; object-fit: cover; }
 .sm-thumb.is-empty { display: flex; align-items: center; justify-content: center; background: var(--ps-raised, var(--gray-100)); color: var(--ps-muted, var(--gray-400)); }
 .dark .sm-thumb.is-empty { background: var(--ps-raised, rgb(255 255 255 / .05)); }

@@ -41,6 +41,9 @@ final class Packages extends Page implements HasActions
 
     protected string $view = 'simplify-toolkit::pages.packages';
 
+    /** Update all and Update selected: an arrow up in a circle, as on the core's Plugins page and Egg Updates. */
+    public const BATCH_ICON = 'tabler-circle-arrow-up';
+
     public string $query = '';
 
     /** @var list<array<string, mixed>> */
@@ -73,6 +76,9 @@ final class Packages extends Page implements HasActions
 
     /** The id for Explain's button after that error, when Explain is installed. */
     public ?string $unreachableProblem = null;
+
+    /** @var list<string> files ticked in the installed list, for Update selected */
+    public array $chosen = [];
 
     /** A plugin installed here waits for its first start; the page then checks the log now and then. */
     public bool $watching = false;
@@ -319,6 +325,84 @@ final class Packages extends Page implements HasActions
             ->tooltip(__('simplify-toolkit::packages.update'))
             ->visible(fn () => $this->can(SubuserPermission::FileCreate) && $this->ready())
             ->action(fn (array $arguments) => $this->update($arguments, false));
+    }
+
+    /** Update all, in the head of the installed list: from two plugins or mods that came from a site, nothing ticked. */
+    public function updateAllAction(): Action
+    {
+        return Action::make('updateAll')
+            ->label(__('simplify-toolkit::packages.update_all'))
+            ->icon(self::BATCH_ICON)->color('gray')->button()
+            ->visible(fn () => $this->can(SubuserPermission::FileCreate) && $this->ready() && count($this->tracked()) > 1 && $this->chosen === [])
+            ->requiresConfirmation()
+            ->modalIcon(self::BATCH_ICON)
+            ->modalHeading(__('simplify-toolkit::packages.update_many_heading'))
+            ->modalDescription(__('simplify-toolkit::packages.update_many_help'))
+            ->modalSubmitActionLabel(__('simplify-toolkit::packages.update'))
+            ->action(fn () => $this->updateMany($this->tracked()));
+    }
+
+    /** Update selected: in the place of Update all while a plugin or mod is ticked. */
+    public function updateSelectedAction(): Action
+    {
+        return Action::make('updateSelected')
+            ->label(fn () => __('simplify-toolkit::packages.update_selected', ['count' => count($this->chosen)]))
+            ->icon(self::BATCH_ICON)->color('primary')->button()
+            ->visible(fn () => $this->can(SubuserPermission::FileCreate) && $this->ready() && $this->chosen !== [])
+            ->requiresConfirmation()
+            ->modalIcon(self::BATCH_ICON)
+            ->modalHeading(__('simplify-toolkit::packages.update_many_heading'))
+            ->modalDescription(__('simplify-toolkit::packages.update_many_help'))
+            ->modalSubmitActionLabel(__('simplify-toolkit::packages.update'))
+            ->action(fn () => $this->updateMany(array_values(array_intersect($this->chosen, $this->tracked()))));
+    }
+
+    /** @return list<string> the installed files that came from a site, so they can be updated */
+    private function tracked(): array
+    {
+        return array_values(array_map(fn (array $item) => (string) $item['file'], array_filter($this->installed, fn (array $item) => ($item['key'] ?? '') !== '')));
+    }
+
+    /** @param  list<string>  $files */
+    private function updateMany(array $files): void
+    {
+        abort_unless($this->can(SubuserPermission::FileCreate), 403);
+        $this->chosen = [];
+        try {
+            $result = $this->packages()->updateMany($files);
+        } catch (HttpException $refused) {
+            Notification::make()->title(__('simplify-toolkit::packages.not_done'))->body($refused->getMessage())->danger()->send();
+            $this->refresh();
+
+            return;
+        } catch (Throwable $error) {
+            report($error);
+            Notification::make()->title(__('simplify-toolkit::packages.not_done'))->body(__('simplify-toolkit::packages.unreachable'))->danger()->send();
+            $this->refresh();
+
+            return;
+        }
+        $lines = [];
+        if ($result['skipped'] !== []) {
+            $lines[] = __('simplify-toolkit::packages.skipped_many', ['names' => implode(', ', $result['skipped'])]);
+        }
+        if ($result['failed'] !== []) {
+            $lines[] = __('simplify-toolkit::packages.failed_many', ['names' => implode(', ', $result['failed'])]);
+        }
+        if ($result['updated'] !== []) {
+            RestartReminder::mark($this->server());
+            $lines[] = __('simplify-toolkit::packages.restart_help');
+        }
+        Notification::make()
+            ->title(match (true) {
+                $result['updated'] !== [] => __('simplify-toolkit::packages.updated_many', ['count' => count($result['updated'])]),
+                $lines !== [] => __('simplify-toolkit::packages.none_updated'),
+                default => __('simplify-toolkit::packages.all_current'),
+            })
+            ->body(implode(' ', $lines) ?: null)
+            ->status($result['failed'] !== [] ? 'warning' : 'success')
+            ->send();
+        $this->refresh();
     }
 
     /** Asked when the newest release is not made for this Minecraft version, as when installing. */
