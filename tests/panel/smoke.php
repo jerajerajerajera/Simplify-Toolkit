@@ -50,6 +50,7 @@ use Simplify\Toolkit\Services\CounterPlugins;
 use Simplify\Toolkit\Services\GameKind;
 use Simplify\Toolkit\Services\GameStatus;
 use Simplify\Toolkit\Services\Keys;
+use Simplify\Toolkit\Services\Packages as ServerPackages;
 use Simplify\Toolkit\Services\PlayerCounter;
 use Simplify\Toolkit\Services\PlayerCounts;
 use Simplify\Toolkit\Services\RestartReminder;
@@ -692,11 +693,11 @@ step('updating a plugin installs its newest release, and asks first when that is
             throw new RuntimeException('Update selected installed a release for another version without asking');
         }
         $plans = [
-            \Simplify\Toolkit\Services\Packages::plan(null, 'x'),
-            \Simplify\Toolkit\Services\Packages::plan(['installable' => true, 'version_id' => 'a', 'fits' => true], 'a'),
-            \Simplify\Toolkit\Services\Packages::plan(['installable' => true, 'version_id' => 'b', 'fits' => true], 'a'),
-            \Simplify\Toolkit\Services\Packages::plan(['installable' => true, 'version_id' => 'b', 'fits' => false], 'a'),
-            \Simplify\Toolkit\Services\Packages::plan(['installable' => false, 'version_id' => 'b', 'fits' => true], 'a'),
+            ServerPackages::plan(null, 'x'),
+            ServerPackages::plan(['installable' => true, 'version_id' => 'a', 'fits' => true], 'a'),
+            ServerPackages::plan(['installable' => true, 'version_id' => 'b', 'fits' => true], 'a'),
+            ServerPackages::plan(['installable' => true, 'version_id' => 'b', 'fits' => false], 'a'),
+            ServerPackages::plan(['installable' => false, 'version_id' => 'b', 'fits' => true], 'a'),
         ];
         if ($plans !== ['failed', 'current', 'update', 'skipped', 'failed']) {
             throw new RuntimeException('Update all plans wrong: '.json_encode($plans));
