@@ -374,7 +374,9 @@ final class GameStatus
     /**
      * An answer is kept 30 seconds; no answer is kept two minutes, so a game that never answers does not slow down
      * every page that lists it. "Offline" from another plugin's counter (['online' => false]) is an answer too: no
-     * count, asked again after 30 seconds.
+     * count, asked again after 30 seconds. A game that is still starting loads its world and mods and registers with
+     * Steam before it answers: no answer while the server was not running yet ends as soon as it runs, and no answer in
+     * the first minutes after the start is kept 30 seconds, so the count shows as soon as the game can give it.
      *
      * @param  callable(): array  $ask
      */
@@ -383,20 +385,62 @@ final class GameStatus
         $key = 'simplify-toolkit.game-status.'.$server->uuid;
         $kept = Cache::get($key);
         if (is_array($kept)) {
-            return $kept;
+            $then = Cache::get($key.'.state');
+            if (! is_string($then) || ! self::pauseEnds($then, self::state($server)['state'])) {
+                return $kept;
+            }
         }
         try {
             $status = $ask();
         } catch (Throwable) {
             $status = [];
         }
-        $seconds = $status === [] ? 120 : 30;
+        $state = $status === [] ? self::state($server) : ['state' => 'running', 'uptime' => null];
+        $seconds = $status === [] ? self::noAnswerSeconds($state['state'], $state['uptime']) : 30;
         if (($status['online'] ?? null) === false) {
             $status = [];
         }
         Cache::put($key, $status, $seconds);
+        if ($state['state'] === 'running') {
+            Cache::forget($key.'.state');
+        } else {
+            Cache::put($key.'.state', $state['state'], $seconds);
+        }
 
         return $status;
+    }
+
+    /** True when no answer was kept while the server was not running (starting, offline) and it runs now. */
+    public static function pauseEnds(string $then, string $now): bool
+    {
+        return $then !== 'running' && $now === 'running';
+    }
+
+    /**
+     * How long no answer is kept: 30 seconds in the first five minutes after the start (the game may still be getting
+     * ready although Wings already says running), else two minutes.
+     */
+    public static function noAnswerSeconds(string $state, ?int $uptimeMs): int
+    {
+        return $state === 'running' && $uptimeMs !== null && $uptimeMs >= 0 && $uptimeMs < 300000 ? 30 : 120;
+    }
+
+    /**
+     * The server's state from Pelican (kept by Pelican itself for a few seconds, the same answer the cards use) and,
+     * while it runs, how long it runs in milliseconds.
+     *
+     * @return array{state: string, uptime: int|null}
+     */
+    private static function state(Server $server): array
+    {
+        try {
+            $state = (string) $server->retrieveStatus()->value;
+            $uptime = $state === 'running' ? ($server->retrieveResources()['uptime'] ?? null) : null;
+
+            return ['state' => $state, 'uptime' => is_numeric($uptime) ? (int) $uptime : null];
+        } catch (Throwable) {
+            return ['state' => 'unknown', 'uptime' => null];
+        }
     }
 
     /** @return array<mixed> */

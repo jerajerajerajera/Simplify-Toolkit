@@ -167,6 +167,17 @@ check(SourceRcon::run('127.0.0.1', 9, 'secret', 'ShowPlayers', 0.3) === null, 'n
 check(SteamQuery::ask(['127.0.0.1'], [9], 0.3) === [], 'no answer from a port without a server');
 check(BedrockQuery::ask(['127.0.0.1'], 9, 0.3) === [], 'no Bedrock answer from a port without a server');
 
+// TK-B25: no answer while the server was starting ends when it runs; just after the start no answer is kept briefly.
+check(GameStatus::pauseEnds('starting', 'running') && GameStatus::pauseEnds('offline', 'running') && GameStatus::pauseEnds('unknown', 'running'),
+    'TK-B25 no answer kept while starting or offline ends as soon as the server runs');
+check(! GameStatus::pauseEnds('running', 'running') && ! GameStatus::pauseEnds('starting', 'starting') && ! GameStatus::pauseEnds('starting', 'offline'),
+    'TK-B25 the pause stays while the server still starts, after it stopped, and for no answer while it already ran');
+check(GameStatus::noAnswerSeconds('running', 30000) === 30 && GameStatus::noAnswerSeconds('running', 299999) === 30,
+    'TK-B25 no answer in the first five minutes after the start is kept 30 seconds');
+check(GameStatus::noAnswerSeconds('running', 300000) === 120 && GameStatus::noAnswerSeconds('running', null) === 120
+    && GameStatus::noAnswerSeconds('starting', 1000) === 120 && GameStatus::noAnswerSeconds('offline', null) === 120,
+    'TK-B25 otherwise no answer is kept two minutes (a game that never answers stays cheap)');
+
 if ($failures !== []) {
     echo 'FAIL Steam query: '.implode('; ', $failures)."\n";
     exit(1);
