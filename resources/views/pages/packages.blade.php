@@ -30,7 +30,9 @@
             @elseif (! $this->ready())
                 <div class="tk-stack">
                     <p class="tk-note">{{ __('simplify-toolkit::packages.unknown_software') }}</p>
-                    {{ $this->chooseAction }}
+                    @if ($this->chooseAction->isVisible())
+                        {{ $this->chooseAction }}
+                    @endif
                 </div>
             @else
                 <div class="tk-search">
@@ -81,7 +83,9 @@
                                 @if ($this->isInstalled($card))
                                     <x-filament::badge color="success" icon="tabler-check">{{ __('simplify-toolkit::packages.is_installed') }}</x-filament::badge>
                                 @else
-                                    {{ ($this->installAction)(['key' => $card['key'], 'fits' => $card['fits']]) }}
+                                    @if ($this->installAction->isVisible())
+                                        {{ ($this->installAction)(['key' => $card['key'], 'fits' => $card['fits']]) }}
+                                    @endif
                                 @endif
                             </div>
                         </li>
@@ -102,11 +106,16 @@
         <div class="tk-side">
             <div @if ($watching) wire:poll.15s="checkStart" @endif>
                 <x-filament::section :heading="__('simplify-toolkit::packages.'.($mods ? 'installed_mods' : 'installed_plugins'))" :description="__('simplify-toolkit::packages.restart_help')">
-                    {{-- Update all, or Update selected while a row is ticked, in the card's head (P-8). --}}
+                    {{-- Update all, or Update selected while a row is ticked, in the card's head (P-8). Filament draws a hidden
+                         action as a grey button that does nothing (Pelican 1.0.0), so each is only drawn when it shows (TK-B26). --}}
                     @if ($loaded)
                         <x-slot name="afterHeader">
-                            {{ ($this->updateSelectedAction)->size('sm') }}
-                            {{ ($this->updateAllAction)->size('sm') }}
+                            @if ($this->updateSelectedAction->isVisible())
+                                {{ ($this->updateSelectedAction)->size('sm') }}
+                            @endif
+                            @if ($this->updateAllAction->isVisible())
+                                {{ ($this->updateAllAction)->size('sm') }}
+                            @endif
                         </x-slot>
                     @endif
                     @if (! $loaded)

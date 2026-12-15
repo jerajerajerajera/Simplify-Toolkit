@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Fixed: on the Plugins and Mods page, Update all and Update selected no longer show as grey buttons that do nothing when they do not apply (Pelican 1.0.0). They only show when they work, and then with their hover.
+
 ## 2.0.0-rc.6
 
 - For custom CSS and themes: every CSS class of Toolkit now starts with `tk-` (was `sm-`), one prefix per plugin. Toolkit's buttons, fields and chips take their corners and button height from Simplify's part tokens (`--ps-radius-btn`, `--ps-radius-field`, `--ps-radius-badge`, `--ps-btn-h`), so a theme reaches them too; with Simplify's own look nothing changes. Toolkit's stable classes are listed in `resources/theme-hooks.json`, and with Simplify 2.0 (add-on API 17) the Themes add-on lists them next to Simplify's own; a listed name is never renamed or removed without notice (README, "For themes and custom CSS"). Deprecated: `sm-quick-commands`, use `tk-quick-commands`; the quick commands row keeps the old class next to the new one until 3.0.0, for older Simplify versions.
