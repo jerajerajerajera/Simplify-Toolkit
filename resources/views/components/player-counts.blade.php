@@ -35,7 +35,9 @@
                             @if ($row['from_player_counter'])
                                 <span class="tk-counts-pc">{{ __('simplify-toolkit::counts.in_player_counter') }}</span>
                             @else
-                                {{ ($this->editEggAction)(['egg' => $row['id']]) }}
+                                @if ($this->editEggAction->isVisible())
+                                    {{ ($this->editEggAction)(['egg' => $row['id']]) }}
+                                @endif
                             @endif
                         </td>
                     </tr>
