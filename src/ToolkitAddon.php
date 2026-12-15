@@ -68,6 +68,20 @@ final class ToolkitAddon extends Addon
     }
 
     /**
+     * Toolkit's stable classes for themes and custom CSS (add-on API 17): the blocks of resources/theme-hooks.json.
+     * What is listed there is kept; a name only goes with a deprecation (tests/theme-hooks.php).
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function themeHooks(): array
+    {
+        $hooks = json_decode((string) @file_get_contents(dirname(__DIR__).'/resources/theme-hooks.json'), true);
+        $blocks = is_array($hooks) && is_array($hooks['blocks'] ?? null) ? $hooks['blocks'] : [];
+
+        return array_values(array_filter($blocks, 'is_array'));
+    }
+
+    /**
      * Automatic backups as a tab in Simplify's "Backups & tasks", between Backups and Schedules (add-on API 9).
      *
      * @return array<string, list<class-string>>

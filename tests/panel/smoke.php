@@ -1132,6 +1132,20 @@ step('ARK: Survival Ascended and Factorio: the remote console is asked only on t
     }
     fclose($other);
 });
+step('themes see Toolkit\'s stable classes next to Simplify\'s own (Addon::themeHooks)', function () {
+    $ids = array_column((new ToolkitAddon)->themeHooks(), 'id');
+    if (! in_array('tk-quick-commands', $ids, true) || ! in_array('tk-list', $ids, true)) {
+        throw new RuntimeException('Toolkit does not list its blocks: '.json_encode($ids));
+    }
+    // With a core that reads add-on blocks (API 17), they are in the list Themes shows, with Toolkit as owner.
+    $hooks = 'Simplify\\Core\\Themes\\ThemeHooks';
+    if (class_exists($hooks)) {
+        $owners = array_column(array_filter($hooks::all()['blocks'], fn ($block) => str_starts_with((string) ($block['id'] ?? ''), 'tk-')), 'owner', 'id');
+        if (($owners['tk-quick-commands'] ?? null) !== 'simplify-toolkit' || count($owners) !== count($ids)) {
+            throw new RuntimeException('Simplify does not list Toolkit\'s blocks: '.json_encode($owners));
+        }
+    }
+});
 // Last of all: a page visit boots a fresh panel, which drops the stand-ins the steps above bind.
 step('a player counter of another plugin: used by itself for an egg Toolkit cannot count, chosen or switched off per egg, and its answer is cleaned', function () use ($admin) {
     $egg = Egg::factory()->create(['name' => 'Smoke Dragonwilds', 'features' => []]);
@@ -1270,7 +1284,7 @@ step('Pelican\'s Settings and Startup and the former Minecraft page lead to the 
     }
 });
 // Every step must have run: a step that never ran is a failure too.
-$expected = 41;
+$expected = 42;
 if ($passed !== $expected) {
     echo "FAIL $passed of $expected steps passed\n";
     exit(1);
