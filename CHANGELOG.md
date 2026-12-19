@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 2.0.0-rc.7
+
 - Fixed: on a server's Settings page, the list of sections (Server Information, Minecraft, Startup, Server software…) did nothing when clicked. Each item now jumps to its section, and a link to a section opens there. Thanks to Jeroen for the report.
 - Fixed: on the Plugins and Mods page, Update all and Update selected no longer show as grey buttons that do nothing when they do not apply (Pelican 1.0.0). They only show when they work, and then with their hover.
 
