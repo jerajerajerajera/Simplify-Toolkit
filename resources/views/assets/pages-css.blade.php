@@ -142,3 +142,26 @@ html.ps-fit body:has(.ps-server-top:not(.is-console)) .fi-main .fi-page-content 
 html.ps-fit body:has(.ps-server-top) .fi-main .tk-columns { gap: 0 !important; align-items: stretch; min-height: 100%; }
 html.ps-fit body:has(.ps-server-top) .fi-main .tk-columns > .fi-section { border-inline-end: 1px solid var(--ps-line, var(--gray-200)) !important; }
 html.ps-fit body:has(.ps-server-top) .fi-main .tk-side { gap: 0 !important; }
+
+/* Update pack (Settings › Modpack): the pack, the newest version and one button; while it runs, the steps. */
+.tk-pack-root { flex: 1 1 100%; width: 100%; min-width: 0; }
+.tk-pack { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; padding: 16px; border: 1px solid var(--ps-line, var(--gray-200)); border-radius: var(--ps-radius-lg, 14px); background: var(--ps-raised, var(--gray-50)); }
+.dark .tk-pack { border-color: var(--ps-line, rgb(255 255 255 / .1)); background: var(--ps-raised, var(--gray-800)); }
+.tk-pack-icon { display: grid; flex: none; place-items: center; width: 44px; height: 44px; border-radius: var(--ps-radius, 10px); background: var(--ps-surface, #fff); color: var(--ps-accent, var(--primary-600)); }
+.dark .tk-pack-icon { background: var(--ps-surface, var(--gray-900)); color: var(--ps-accent, var(--primary-400)); }
+.tk-pack-icon svg { width: 24px; height: 24px; }
+.tk-pack-text { display: flex; flex: 1 1 200px; flex-direction: column; gap: 2px; min-width: 0; }
+.tk-pack-text strong { font-size: 15px; overflow-wrap: anywhere; }
+.tk-pack-text span, .tk-pack-help, .tk-pack-steps li { color: var(--ps-muted, var(--gray-500)); font-size: 13px; }
+.tk-pack-new { color: var(--ps-ok, var(--success-600)); font-weight: 600; }
+.tk-pack-steps { display: flex; flex-direction: column; gap: 6px; margin: 12px 0 0; padding: 0; list-style: none; }
+.tk-pack-steps li { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.tk-pack-steps li[data-state="now"] { color: var(--ps-ink, inherit); font-weight: 600; }
+.tk-pack-steps li[data-state="done"] svg { color: var(--ps-ok, var(--success-600)); }
+.tk-pack-steps li[data-state="now"] svg { color: var(--ps-accent, var(--primary-600)); animation: tk-pack-spin 1s linear infinite; }
+.tk-pack-steps svg { flex: none; width: 18px; height: 18px; }
+@keyframes tk-pack-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .tk-pack-steps li[data-state="now"] svg { animation: none; } }
+.tk-pack-help { margin: 8px 0 0; }
+.tk-pack-ok { color: var(--ps-ok, var(--success-600)); }
+.tk-pack-failed { color: var(--ps-danger, var(--danger-600)); }

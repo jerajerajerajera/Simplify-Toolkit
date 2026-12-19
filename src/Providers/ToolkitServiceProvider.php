@@ -18,6 +18,7 @@ use Simplify\Toolkit\Livewire\CurseForgeConnection;
 use Simplify\Toolkit\Livewire\ToolkitSettingsForm;
 use Simplify\Toolkit\Services\AutomaticBackups;
 use Simplify\Toolkit\Services\EmbedDetails;
+use Simplify\Toolkit\Services\PackUpdate;
 use Simplify\Toolkit\Services\QuickCommands;
 use Simplify\Toolkit\Services\RestartReminder;
 use Simplify\Toolkit\Services\ToolkitProblems;
@@ -53,6 +54,19 @@ final class ToolkitServiceProvider extends ServiceProvider
         $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {
             $schedule->call(fn () => RestartReminder::tick())->everyMinute()->name('simplify-toolkit-restarts')->withoutOverlapping();
             $schedule->call(fn () => AutomaticBackups::tick())->everyMinute()->name('simplify-toolkit-backups')->withoutOverlapping();
+            // Update pack waits for Wings at each step; the next step at the next minute.
+            $schedule->call(fn () => PackUpdate::advanceAll())->everyMinute()->name('simplify-toolkit-pack-updates')->withoutOverlapping();
+        });
+        // A pack update waits for this installation: start the server now rather than at the next minute.
+        Event::listen('App\\Events\\Server\\Installed', function (object $event): void {
+            if (isset($event->server) && $event->server instanceof Server) {
+                $server = $event->server;
+                $this->app->terminating(function () use ($server): void {
+                    if (PackUpdate::running($server)) {
+                        PackUpdate::advance($server);
+                    }
+                });
+            }
         });
         // Saved in Pelican's file manager (its pages log this event with the server as tenant).
         ActivityLog::created(function (ActivityLog $log): void {
