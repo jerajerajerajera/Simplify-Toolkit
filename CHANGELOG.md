@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 2.0.0-rc.8
+
 - Added: **Update pack** under a modpack server's Settings (Modrinth, CurseForge and FTB). It shows the pack, the version it runs and the newest version, with one button "Update to …". It stops the server, makes a backup, installs the version and starts the server again, with the steps on the page and the outcome in the bell; no server name to type. Another version can be picked in the confirmation. If the server does not stop or the backup fails, nothing changes. Works with and without Simplify Server Maker. Thanks to Jeroen for the idea.
 
 ## 2.0.0-rc.7
