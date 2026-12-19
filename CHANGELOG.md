@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Added
+
+- **Server software** on the Settings page of a Minecraft server, also without Simplify Server Maker: switch to other
+  software, another Minecraft version or a modpack. Only software that is on the panel (its eggs) is offered. It needs
+  the server stopped, a successful backup from the last 30 minutes and the server's name typed; where the backup is
+  missing, **Create backup** sits right next to that message. If the reinstall fails, the old settings come back.
+  Simplify Server Maker leaves its own Server software out once this Toolkit is installed.
+
 ## 2.0.0-rc.8
 
 - Added: **Update pack** under a modpack server's Settings (Modrinth, CurseForge and FTB). It shows the pack, the version it runs and the newest version, with one button "Update to …". It stops the server, makes a backup, installs the version and starts the server again, with the steps on the page and the outcome in the bell; no server name to type. Another version can be picked in the confirmation. If the server does not stop or the backup fails, nothing changes. Works with and without Simplify Server Maker. Thanks to Jeroen for the idea.

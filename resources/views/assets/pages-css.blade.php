@@ -165,3 +165,6 @@ html.ps-fit body:has(.ps-server-top) .fi-main .tk-side { gap: 0 !important; }
 .tk-pack-help { margin: 8px 0 0; }
 .tk-pack-ok { color: var(--ps-ok, var(--success-600)); }
 .tk-pack-failed { color: var(--ps-danger, var(--danger-600)); }
+.tk-backup-needed { display: flex; flex: 1 1 100%; flex-wrap: wrap; align-items: center; gap: 12px; width: 100%; min-width: 0; padding: 12px 14px; border: 1px solid color-mix(in srgb, var(--ps-warn, var(--warning-500)) 40%, transparent); border-radius: var(--ps-radius, 10px); background: color-mix(in srgb, var(--ps-warn, var(--warning-500)) 10%, transparent); font-size: 14px; }
+.tk-backup-needed > span { flex: 1 1 220px; min-width: 0; }
+.tk-backup-needed-icon { flex: none; width: 20px; height: 20px; color: var(--ps-warn, var(--warning-600)); }
