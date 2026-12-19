@@ -59,7 +59,7 @@ final class SettingsSections
             }
             foreach ($sections as $index => $section) {
                 // With Simplify the sections share one card, so none gets a box of its own (no box inside a box).
-                $section->extraAttributes(['id' => self::id($key, $index)], merge: true)->contained(! class_exists('Simplify\\Core\\Addons\\Addon'));
+                $section->extraAttributes(self::anchor(self::id($key, $index)), merge: true)->contained(! class_exists('Simplify\\Core\\Addons\\Addon'));
             }
             if ($sections !== []) {
                 $all[$key] = $sections;
@@ -67,6 +67,17 @@ final class SettingsSections
         }
 
         return $all;
+    }
+
+    /**
+     * Where the list of sections jumps to (TK-B27). Filament gives a section an id of its own (form.server), which wins
+     * over an id in extraAttributes on newer versions, so the list finds a section by data-tk-section.
+     *
+     * @return array{id: string, data-tk-section: string}
+     */
+    public static function anchor(string $id): array
+    {
+        return ['id' => $id, 'data-tk-section' => $id];
     }
 
     private static function id(string $key, int $index): string

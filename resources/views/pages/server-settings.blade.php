@@ -9,14 +9,18 @@
         init() {
             const watch = new IntersectionObserver((seen) => {
                 const first = seen.filter((entry) => entry.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
-                if (first) this.open = first.target.id;
+                if (first) this.open = first.target.dataset.tkSection;
             }, { rootMargin: '0px 0px -60% 0px' });
-            this.$root.querySelectorAll('.tk-settings-body [id^=settings-]').forEach((section) => watch.observe(section));
-            if (location.hash.startsWith('#settings-')) this.$nextTick(() => this.go(location.hash.slice(1)));
+            this.$root.querySelectorAll('.tk-settings-body [data-tk-section]').forEach((section) => watch.observe(section));
+            const hash = () => location.hash.startsWith('#settings-') && this.$nextTick(() => this.go(location.hash.slice(1)));
+            hash();
+            window.addEventListener('hashchange', hash);
         },
         go(id) {
             this.open = id;
-            document.getElementById(id)?.scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+            // TK-B27: by data-tk-section, because Filament's own id wins over ours on a section, and in the whole page,
+            // because $root here is the nearest x-data: a Filament section around the list, not this form.
+            document.querySelector(`.tk-settings [data-tk-section='${CSS.escape(id)}']`)?.scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
         },
     }">
         {{ $this->form }}

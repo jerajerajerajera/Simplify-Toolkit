@@ -10,7 +10,9 @@
 //   phone the Install buttons and the Minecraft fields did, in a box that is cut off instead of scrolled, so "nothing
 //   scrolls sideways" does not see it);
 // - in Simplify settings › Add-ons › Toolkit, an egg's player count chosen in its Edit window shows "Changes made",
-//   and Simplify's Save stores it (TK-B11: Apply alone left no change to save, so the choice was lost).
+//   and Simplify's Save stores it (TK-B11: Apply alone left no change to save, so the choice was lost);
+// - every item in the Settings page's list of sections brings its section to the top, and an address with
+//   #settings-… opens at that section (TK-B27: the sections had no anchor, so the items did nothing).
 // Writes a screenshot per screen to --out. The last line says "All steps passed" or lists the failures.
 // node tests/panel/browser.cjs --base http://127.0.0.1:8001 --urls panel/urls.json --out result
 const fs = require('fs'), path = require('path');
@@ -105,10 +107,46 @@ async function run(browser, viewport) {
   const cut = await outside();
   say('nothing of the Settings page sticks out of the screen', cut.length === 0, cut);
   say('the server icon has a label', !m.upload || !!m.iconLabel, { label: m.iconLabel });
+  await sectionList(entry.url);
   await pluginsPage();
   if (stand === 'phone390') await quickCommands();
   if (stand === 'd1440') await playerCounts();
   await context.close();
+}
+
+// TK-B27: each item of the list of sections scrolls its section into view, the last one too, and the item is marked.
+async function sectionList(url) {
+  const items = await page.$$eval('.tk-settings-contents a', (as) => as.map((a) => a.getAttribute('href').slice(1)));
+  say('the Settings page lists its sections', items.length >= 3, { items });
+  const where = (id) => page.evaluate((id) => {
+    const el = document.querySelector(`[data-tk-section="${id}"]`);
+    if (!el) return null;
+    const r = el.getBoundingClientRect();
+    return { top: Math.round(r.top), bottom: Math.round(r.bottom), height: innerHeight };
+  }, id);
+  const missing = [];
+  const notShown = [];
+  // The list on a phone is a row of chips at the top: it scrolls away, so go back to the top before each item.
+  for (const id of [...items.slice(1), items[0]]) {
+    const link = page.locator(`.tk-settings-contents a[href="#${id}"]`);
+    await link.scrollIntoViewIfNeeded().catch(() => {});
+    await link.click();
+    await sleep(900);
+    const box = await where(id);
+    if (!box) missing.push(id);
+    else if (box.top < -2 || box.top > box.height - 40) notShown.push({ id, ...box });
+  }
+  say('every section has its anchor', missing.length === 0, missing);
+  say('every item of the list brings its section into view', notShown.length === 0, notShown);
+  const last = items[items.length - 2];
+  if (last) {
+    // A new page load, as Minecraft's old address and Simplify's links do: first another page.
+    await goto('/');
+    await goto(`${url}#${last}`);
+    await sleep(900);
+    const box = await where(last);
+    say('an address with #settings-… opens at that section', !!box && box.top > -2 && box.top < box.height - 40, { id: last, box });
+  }
 }
 
 async function pluginsPage() {
