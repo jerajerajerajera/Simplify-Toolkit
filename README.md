@@ -41,6 +41,10 @@ the [Simplify](https://github.com/jerajerajerajera/Simplify) core. New tools are
   one button. It stops the server, makes a backup, installs the version and starts the server again; the steps show on
   the page and the outcome comes in the bell. It runs from Pelican's scheduler, so no queue worker is needed. If the
   server does not stop or the backup fails, nothing changes.
+- **Server software** on a Minecraft Java server: other software, another Minecraft version or a modpack, from the eggs
+  on the panel. It needs the server stopped, a recent backup (**Create backup** is right there when one is missing) and
+  the server's name typed. The server is reinstalled; its worlds and files stay, and if it fails the old settings come
+  back. A copy of the old settings is kept under `storage/app/simplify-toolkit/software/`.
 - Other add-ons can add their own sections to this page.
 
 ### Players (Minecraft)
@@ -149,11 +153,12 @@ written through Wings, like Pelican's own file manager. Outside services, only w
 
 | Service | When | What is sent |
 | --- | --- | --- |
-| `api.modrinth.com` | Plugins or Mods page: searching, installing; "Use the modpack's icon"; the version of a Modrinth modpack; its versions for Update pack | the search text, loader and Minecraft version; project and version ids |
+| `api.modrinth.com` | Plugins or Mods page: searching, installing; "Use the modpack's icon"; the version of a Modrinth modpack; its versions for Update pack and Server software | the search text, loader and Minecraft version; project and version ids |
 | `hangar.papermc.io` | Plugins page on Paper, Purpur, Folia, Velocity and Waterfall | the search text, platform and version; the plugin's name |
 | `api.spiget.org` (SpigotMC) | Plugins page on Paper, Spigot, Bukkit and BungeeCord | the search text; the resource id |
 | `api.curseforge.com` | Plugins or Mods page, only when a CurseForge API key is set; Simplify Embed's server list and Update pack for a CurseForge modpack, only with the panel's key | the search text, loader and version; the project and file id; the key |
 | `api.feed-the-beast.com` and its image host | "Use the modpack's icon"; the name, version and versions (Update pack) of an FTB modpack | the modpack's id |
+| `piston-meta.mojang.com` | Server software: the list of Minecraft versions (cached six hours) | nothing but the request |
 
 The player count comes from the Minecraft server itself: the panel asks the server's own port what every Minecraft
 client asks it for the server list, at most every 30 seconds. For other Steam games (Valheim, Enshrouded, V Rising,

@@ -14,6 +14,7 @@ use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 use Livewire\Livewire;
+use Simplify\Toolkit\Filament\Components\SoftwareSection;
 use Simplify\Toolkit\Livewire\CurseForgeConnection;
 use Simplify\Toolkit\Livewire\ToolkitSettingsForm;
 use Simplify\Toolkit\Services\AutomaticBackups;
@@ -21,6 +22,7 @@ use Simplify\Toolkit\Services\EmbedDetails;
 use Simplify\Toolkit\Services\PackUpdate;
 use Simplify\Toolkit\Services\QuickCommands;
 use Simplify\Toolkit\Services\RestartReminder;
+use Simplify\Toolkit\Services\SettingsSections;
 use Simplify\Toolkit\Services\ToolkitProblems;
 use Simplify\Toolkit\ToolkitAddon;
 use Throwable;
@@ -33,6 +35,8 @@ final class ToolkitServiceProvider extends ServiceProvider
         $this->app->tag([ToolkitAddon::class], 'simplify.addons');
         // The logs behind Toolkit's errors for Simplify Explain's question button; without Explain nobody asks.
         $this->app->tag([ToolkitProblems::class], 'simplify.problems');
+        // Server software (other software, version or modpack) on Toolkit's Settings page of a Minecraft server.
+        $this->app->tag([SoftwareSection::class], SettingsSections::TAG);
     }
 
     public function boot(): void

@@ -8,6 +8,7 @@ use App\Filament\Server\Pages\Console;
 use App\Models\Allocation;
 use App\Models\Egg;
 use App\Models\EggVariable;
+use App\Models\Node;
 use App\Models\Role;
 use App\Models\Server;
 use App\Models\ServerVariable;
@@ -39,6 +40,7 @@ use Livewire\Features\SupportScriptsAndAssets\SupportScriptsAndAssets;
 use Livewire\Livewire;
 use Simplify\Core\Addons\Addon;
 use Simplify\Toolkit\Filament\Admin\Pages\ToolkitSettings;
+use Simplify\Toolkit\Filament\Components\SoftwareSection;
 use Simplify\Toolkit\Filament\Server\Pages\Backups;
 use Simplify\Toolkit\Filament\Server\Pages\Packages;
 use Simplify\Toolkit\Filament\Server\Pages\Players;
@@ -59,6 +61,7 @@ use Simplify\Toolkit\Services\PlayerCounts;
 use Simplify\Toolkit\Services\RestartReminder;
 use Simplify\Toolkit\Services\ServerInfo;
 use Simplify\Toolkit\Services\ServerKind;
+use Simplify\Toolkit\Services\ServerSoftware;
 use Simplify\Toolkit\Services\SettingsSections;
 use Simplify\Toolkit\Services\Software;
 use Simplify\Toolkit\Services\ToolkitProblems;
@@ -1376,8 +1379,97 @@ step('Update pack: the pack card on Settings, then stop, backup, the new version
         $server->delete();
     }
 });
+step('Server software: other software from the eggs on the panel, after the name, a stopped server and a recent backup; the old settings come back when the reinstall fails', function () use ($admin) {
+    $images = ['Java 8' => 'ghcr.io/parkervcp/yolks:java_8', 'Java 21' => 'ghcr.io/parkervcp/yolks:java_21'];
+    $paper = Egg::factory()->create(['name' => 'Smoke Paper', 'features' => ['eula'], 'docker_images' => $images]);
+    $vanilla = Egg::factory()->create(['name' => 'Smoke Vanilla Minecraft', 'features' => ['eula'], 'docker_images' => $images, 'startup_commands' => ['Default' => 'java -jar server.jar']]);
+    $paperVersion = EggVariable::query()->create(['egg_id' => $paper->id, 'name' => 'Version', 'description' => '', 'env_variable' => 'MINECRAFT_VERSION', 'default_value' => 'latest', 'user_viewable' => true, 'user_editable' => true, 'rules' => ['required', 'string'], 'sort' => 1]);
+    EggVariable::query()->create(['egg_id' => $vanilla->id, 'name' => 'Version', 'description' => '', 'env_variable' => 'VANILLA_VERSION', 'default_value' => 'latest', 'user_viewable' => true, 'user_editable' => true, 'rules' => ['required', 'string'], 'sort' => 1]);
+    EggVariable::query()->create(['egg_id' => $vanilla->id, 'name' => 'Jar', 'description' => '', 'env_variable' => 'SERVER_JARFILE', 'default_value' => 'server.jar', 'user_viewable' => true, 'user_editable' => true, 'rules' => ['required', 'string'], 'sort' => 2]);
+    // The tenant of the step before is gone: Filament would give new allocations its server.
+    Filament::setTenant(null);
+    $server = Server::factory()->create(['owner_id' => $admin->id, 'egg_id' => $paper->id, 'name' => 'Smoke Software', 'installed_at' => now(), 'image' => $images['Java 21'], 'backup_limit' => 2]);
+    ServerVariable::query()->create(['server_id' => $server->id, 'variable_id' => $paperVersion->id, 'variable_value' => '1.21.1']);
+    auth()->setUser($admin);
+    $wings = 'running';
+    ServerSoftware::$state = function () use (&$wings) {
+        return $wings;
+    };
+    $reinstalled = 0;
+    $reinstallWorks = true;
+    ServerSoftware::$reinstall = function () use (&$reinstalled, &$reinstallWorks) {
+        $reinstalled++;
+        if (! $reinstallWorks) {
+            throw new RuntimeException('Wings cannot be reached');
+        }
+    };
+    $section = new SoftwareSection;
+    $key = 'data.sections.'.SoftwareSection::KEY.'.';
+    try {
+        // On Settings: what runs now, the types with an egg on the panel, the name to type. Never a proxy or Bedrock.
+        Filament::setTenant($server);
+        $html = Livewire::actingAs($admin)->test(ServerSettings::class)->html();
+        foreach (['Server software', 'Now: Smoke Paper 1.21.1', 'Type Smoke Software to confirm', 'settings-simplify-toolkit-software-0'] as $text) {
+            if (! str_contains($html, $text)) {
+                throw new RuntimeException("Server software does not show: $text");
+            }
+        }
+        $fill = $section->serverSettingsFill($server);
+        if ([$fill['type'], $fill['egg'], $fill['version']] !== ['plugins', (string) $paper->id, '1.21.1'] || ! isset(ServerSoftware::eggs()['vanilla'][$vanilla->id])) {
+            throw new RuntimeException('Server software does not start at the server: '.json_encode([$fill, ServerSoftware::eggs()]));
+        }
+        // An unchanged Save asks nothing; a select sends a number back (SM-B27).
+        if (! $section->serverSettingsSave($server, [...$fill, 'egg' => $paper->id, 'confirm' => null]) || $reinstalled !== 0) {
+            throw new RuntimeException('an unchanged Save reinstalled or asked for the name');
+        }
+        $vanillaState = [...$fill, 'type' => 'vanilla', 'egg' => (string) $vanilla->id, 'version' => '1.21.4'];
+        try {
+            $section->serverSettingsSave($server, [...$vanillaState, 'confirm' => 'smoke']);
+            throw new LogicException('a wrong name was accepted');
+        } catch (ValidationException $exception) {
+            if (! array_key_exists($key.'confirm', $exception->errors())) {
+                throw new RuntimeException('the error is not on the confirm field: '.json_encode($exception->errors()));
+            }
+        }
+        // Running, then stopped without a backup: nothing reinstalls. Create backup is right there.
+        $named = [...$vanillaState, 'confirm' => 'smoke software '];
+        if ($section->serverSettingsSave($server, $named) || ServerSoftware::blocked($server) !== 'running') {
+            throw new RuntimeException('the software changed while the server ran');
+        }
+        $wings = 'offline';
+        if ($section->serverSettingsSave($server, $named) || ServerSoftware::blocked($server) !== 'backup' || $reinstalled !== 0) {
+            throw new RuntimeException('the software changed without a recent backup');
+        }
+        $where = Schema::hasColumn('backups', 'backup_host_id') ? ['backup_host_id' => (int) DB::table('backup_hosts')->value('id')] : ['disk' => 'wings'];
+        $server->backups()->forceCreate(['server_id' => $server->id, 'uuid' => (string) Str::uuid(), 'name' => 'smoke', ...$where, 'ignored_files' => [], 'is_successful' => true, 'completed_at' => now(), 'bytes' => 1]);
+
+        // A failed reinstall puts the old egg, image and version back.
+        $reinstallWorks = false;
+        if ($section->serverSettingsSave($server, $named)) {
+            throw new RuntimeException('a failed reinstall was reported as done');
+        }
+        $server->refresh();
+        if ((int) $server->egg_id !== $paper->id || ServerSoftware::fill($server)['version'] !== '1.21.1') {
+            throw new RuntimeException('the old settings did not come back: '.json_encode(ServerSoftware::current($server)));
+        }
+        // Now it works: the Vanilla egg, the chosen version, the image for its Java; the jar keeps the egg's default.
+        $reinstallWorks = true;
+        if (! $section->serverSettingsSave($server, $named)) {
+            throw new RuntimeException('the software did not change');
+        }
+        $now = ServerSoftware::current($server->fresh());
+        if ($now['egg_id'] !== $vanilla->id || $now['image'] !== $images['Java 21'] || $now['startup'] !== 'java -jar server.jar' || $now['environment'] != ['VANILLA_VERSION' => '1.21.4', 'SERVER_JARFILE' => 'server.jar']) {
+            throw new RuntimeException('the new software is not as chosen: '.json_encode($now));
+        }
+    } finally {
+        ServerSoftware::$state = ServerSoftware::$reinstall = null;
+        $server->delete();
+        $paper->delete();
+        $vanilla->delete();
+    }
+});
 // Every step must have run: a step that never ran is a failure too.
-$expected = 43;
+$expected = 44;
 if ($passed !== $expected) {
     echo "FAIL $passed of $expected steps passed\n";
     exit(1);
