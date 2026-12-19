@@ -37,6 +37,10 @@ the [Simplify](https://github.com/jerajerajerajera/Simplify) core. New tools are
   EULA, without editing `server.properties`.
 - After a change, also a file saved in Pelican's file manager, the server shows Restart needed with Restart now,
   Restart in a few minutes or Dismiss.
+- On a modpack server (Modrinth, CurseForge, FTB): **Update pack**. The pack, the version it runs and the newest, with
+  one button. It stops the server, makes a backup, installs the version and starts the server again; the steps show on
+  the page and the outcome comes in the bell. It runs from Pelican's scheduler, so no queue worker is needed. If the
+  server does not stop or the backup fails, nothing changes.
 - Other add-ons can add their own sections to this page.
 
 ### Players (Minecraft)
@@ -145,11 +149,11 @@ written through Wings, like Pelican's own file manager. Outside services, only w
 
 | Service | When | What is sent |
 | --- | --- | --- |
-| `api.modrinth.com` | Plugins or Mods page: searching, installing; "Use the modpack's icon"; the version of a Modrinth modpack | the search text, loader and Minecraft version; project and version ids |
+| `api.modrinth.com` | Plugins or Mods page: searching, installing; "Use the modpack's icon"; the version of a Modrinth modpack; its versions for Update pack | the search text, loader and Minecraft version; project and version ids |
 | `hangar.papermc.io` | Plugins page on Paper, Purpur, Folia, Velocity and Waterfall | the search text, platform and version; the plugin's name |
 | `api.spiget.org` (SpigotMC) | Plugins page on Paper, Spigot, Bukkit and BungeeCord | the search text; the resource id |
-| `api.curseforge.com` | Plugins or Mods page, only when a CurseForge API key is set; Simplify Embed's server list for a CurseForge modpack, only with the panel's key | the search text, loader and version; the project and file id; the key |
-| `api.feed-the-beast.com` and its image host | "Use the modpack's icon"; the name and version of an FTB modpack | the modpack's id |
+| `api.curseforge.com` | Plugins or Mods page, only when a CurseForge API key is set; Simplify Embed's server list and Update pack for a CurseForge modpack, only with the panel's key | the search text, loader and version; the project and file id; the key |
+| `api.feed-the-beast.com` and its image host | "Use the modpack's icon"; the name, version and versions (Update pack) of an FTB modpack | the modpack's id |
 
 The player count comes from the Minecraft server itself: the panel asks the server's own port what every Minecraft
 client asks it for the server list, at most every 30 seconds. For other Steam games (Valheim, Enshrouded, V Rising,

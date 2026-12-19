@@ -32,7 +32,9 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
+use Illuminate\Validation\ValidationException;
 use Livewire\Features\SupportScriptsAndAssets\SupportScriptsAndAssets;
 use Livewire\Livewire;
 use Simplify\Core\Addons\Addon;
@@ -51,6 +53,7 @@ use Simplify\Toolkit\Services\GameKind;
 use Simplify\Toolkit\Services\GameStatus;
 use Simplify\Toolkit\Services\Keys;
 use Simplify\Toolkit\Services\Packages as ServerPackages;
+use Simplify\Toolkit\Services\PackUpdate;
 use Simplify\Toolkit\Services\PlayerCounter;
 use Simplify\Toolkit\Services\PlayerCounts;
 use Simplify\Toolkit\Services\RestartReminder;
@@ -1283,8 +1286,98 @@ step('Pelican\'s Settings and Startup and the former Minecraft page lead to the 
         throw new RuntimeException("the Settings page gives HTTP $status");
     }
 });
+step('Update pack: the pack card on Settings, then stop, backup, the new version and start, with the outcome in the bell', function () use ($admin) {
+    $egg = Egg::factory()->create(['name' => 'Smoke FTB Server', 'features' => ['eula']]);
+    $pack = EggVariable::query()->create(['egg_id' => $egg->id, 'name' => 'Modpack', 'description' => '', 'env_variable' => 'FTB_MODPACK_ID', 'default_value' => '135', 'user_viewable' => true, 'user_editable' => true, 'rules' => ['required', 'string'], 'sort' => 1]);
+    $version = EggVariable::query()->create(['egg_id' => $egg->id, 'name' => 'Modpack version', 'description' => '', 'env_variable' => 'FTB_MODPACK_VERSION_ID', 'default_value' => '', 'user_viewable' => true, 'user_editable' => true, 'rules' => ['nullable', 'string'], 'sort' => 2]);
+    $server = Server::factory()->create(['owner_id' => $admin->id, 'egg_id' => $egg->id, 'name' => 'smoke-pack-update', 'installed_at' => now(), 'backup_limit' => 2]);
+    ServerVariable::query()->create(['server_id' => $server->id, 'variable_id' => $pack->id, 'variable_value' => '135']);
+    ServerVariable::query()->create(['server_id' => $server->id, 'variable_id' => $version->id, 'variable_value' => '100577']);
+    auth()->setUser($admin);
+    // No pack site and no Wings here: the pack, Wings' state, power, backup and reinstall are stand-ins.
+    PackUpdate::$source = fn () => ['key' => 'ftb', 'title' => 'Smoke Pack', 'installed' => '100577', 'installed_label' => '1.5.1', 'versions' => ['100686' => '1.13.1', '100577' => '1.5.1'], 'newest' => '100686'];
+    $wings = 'running';
+    $calls = [];
+    PackUpdate::$state = function () use (&$wings) {
+        return $wings;
+    };
+    PackUpdate::$power = function (Server $server, string $action) use (&$wings, &$calls) {
+        $calls[] = $action;
+        // Wings stops a server in its own time; it starts at once.
+        if ($action === 'start') {
+            $wings = 'running';
+        }
+    };
+    $backupWorks = true;
+    PackUpdate::$backup = function (Server $server) use (&$backupWorks) {
+        // Newer Pelican keeps a backup host per backup, older a disk name.
+        $where = Schema::hasColumn('backups', 'backup_host_id') ? ['backup_host_id' => (int) DB::table('backup_hosts')->value('id')] : ['disk' => 'wings'];
+
+        return $server->backups()->forceCreate(['server_id' => $server->id, 'uuid' => (string) Str::uuid(), 'name' => 'smoke', ...$where, 'ignored_files' => [], 'is_successful' => $backupWorks, 'completed_at' => now(), 'bytes' => 1]);
+    };
+    $installed = [];
+    PackUpdate::$install = function (Server $server, array $state) use (&$installed) {
+        $installed[] = $state['version'];
+    };
+    // Filament sends bell messages through the queue; Pelican's queue worker does that on a real panel.
+    config(['queue.default' => 'sync']);
+    try {
+        // The card on Settings: the newest version and one button. Startup leaves out the version it keeps.
+        Filament::setTenant($server);
+        $test = Livewire::actingAs($admin)->test(ServerSettings::class);
+        $html = $test->html();
+        foreach (['Smoke Pack', 'Installed 1.5.1', '1.13.1 is out', 'Update to 1.13.1', 'settings-modpack'] as $text) {
+            if (! str_contains($html, $text)) {
+                throw new RuntimeException("the pack card does not show: $text");
+            }
+        }
+        $startup = array_column((array) $test->get('data.startup.variables'), 'env_variable');
+        if (in_array('FTB_MODPACK_VERSION_ID', $startup, true) || ! in_array('FTB_MODPACK_ID', $startup, true)) {
+            throw new RuntimeException('Startup still offers the version Update pack keeps: '.json_encode($startup));
+        }
+
+        PackUpdate::begin($server, $admin, '100686', true);
+        if ($calls !== ['stop'] || PackUpdate::current($server)['stage'] !== 'stopping') {
+            throw new RuntimeException('the server was not stopped first: '.json_encode([$calls, PackUpdate::current($server)]));
+        }
+        try {
+            PackUpdate::begin($server, $admin, '100686', true);
+            throw new LogicException('a second update started');
+        } catch (ValidationException) {
+        }
+        $wings = 'offline';
+        PackUpdate::advanceAll();
+        $note = $admin->notifications()->get()->first(fn ($note) => str_contains((string) ($note->data['title'] ?? ''), 'Smoke Pack is updated to 1.13.1'));
+        if ($installed !== ['100686'] || $calls !== ['stop', 'start'] || PackUpdate::current($server)['stage'] !== 'done' || $note === null) {
+            throw new RuntimeException('backup, install and start did not follow, or the bell has no message: '.json_encode([$installed, $calls, PackUpdate::current($server)]));
+        }
+
+        // A failed backup ends the update and installs nothing.
+        $backupWorks = false;
+        $installed = [];
+        $wings = 'offline';
+        PackUpdate::begin($server, $admin, '100686', false);
+        if ($installed !== [] || PackUpdate::current($server)['stage'] !== 'failed' || PackUpdate::current($server)['reason'] !== 'backup') {
+            throw new RuntimeException('a failed backup did not stop the update: '.json_encode([$installed, PackUpdate::current($server)]));
+        }
+
+        // The real reinstall sets the version; when Wings cannot be reached, the old version comes back.
+        try {
+            (new ReflectionMethod(PackUpdate::class, 'reinstall'))->invoke(null, $server, 'FTB_MODPACK_VERSION_ID', '100686');
+        } catch (Throwable) {
+        }
+        $value = ServerVariable::query()->where('server_id', $server->id)->where('variable_id', $version->id)->value('variable_value');
+        if ($value !== '100577') {
+            throw new RuntimeException("the version did not come back after a failed reinstall: $value");
+        }
+    } finally {
+        PackUpdate::$source = PackUpdate::$state = PackUpdate::$power = PackUpdate::$backup = PackUpdate::$install = null;
+        Cache::forget('simplify-toolkit.pack-update.'.$server->id);
+        $server->delete();
+    }
+});
 // Every step must have run: a step that never ran is a failure too.
-$expected = 42;
+$expected = 43;
 if ($passed !== $expected) {
     echo "FAIL $passed of $expected steps passed\n";
     exit(1);
