@@ -257,7 +257,7 @@ final class ServerSettings extends Page implements HasSchemas
         $sftp = $this->can(SubuserPermission::FileSftp);
 
         return Section::make(trans('server/setting.server_info.title'))->icon('tabler-server')
-            ->extraAttributes(['id' => 'settings-server'])->contained(! self::withCore())
+            ->extraAttributes(SettingsSections::anchor('settings-server'))->contained(! self::withCore())
             ->statePath('server')->columns(['default' => 1, 'md' => 2])
             ->schema([
                 TextInput::make('name')->label(trans('server/setting.server_info.name'))
@@ -292,7 +292,7 @@ final class ServerSettings extends Page implements HasSchemas
         return [
             Section::make(__('simplify-toolkit::minecraft.title'))->icon('tabler-cube')
                 ->description(__('simplify-toolkit::minecraft.restart_help'))
-                ->extraAttributes(['id' => 'settings-minecraft'])->contained(! self::withCore())
+                ->extraAttributes(SettingsSections::anchor('settings-minecraft'))->contained(! self::withCore())
                 ->statePath('game')->disabled($change)
                 ->schema([
                     Text::make(__('simplify-toolkit::minecraft.unreachable'))->color('danger')->visible(fn () => $this->unreachable),
@@ -361,7 +361,7 @@ final class ServerSettings extends Page implements HasSchemas
         $update = $this->can(SubuserPermission::StartupUpdate);
 
         return Section::make(trans('server/startup.title'))->icon('tabler-player-play')
-            ->extraAttributes(['id' => 'settings-startup'])->contained(! self::withCore())
+            ->extraAttributes(SettingsSections::anchor('settings-startup'))->contained(! self::withCore())
             ->statePath('startup')->columns(['default' => 1, 'md' => 2])
             ->schema([
                 // A command or image the egg does not list was set by an admin: shown, not changed here.
@@ -398,7 +398,7 @@ final class ServerSettings extends Page implements HasSchemas
     private function notificationsSection(): Section
     {
         return Section::make(trans('server/setting.notifications.title'))->icon('tabler-bell')
-            ->extraAttributes(['id' => 'settings-notifications'])->contained(! self::withCore())
+            ->extraAttributes(SettingsSections::anchor('settings-notifications'))->contained(! self::withCore())
             ->statePath('notifications')
             ->schema([
                 Toggle::make(ServerUserSettingKey::ManualBackupNotifications->value)
@@ -413,7 +413,7 @@ final class ServerSettings extends Page implements HasSchemas
     private function limitsSection(): Section
     {
         return Section::make(trans('server/setting.server_info.limits.title'))->icon('tabler-chart-bar')
-            ->extraAttributes(['id' => 'settings-limits'])->contained(! self::withCore())
+            ->extraAttributes(SettingsSections::anchor('settings-limits'))->contained(! self::withCore())
             ->schema([Text::make(fn () => new HtmlString('<span class="tk-limits">'.implode('', array_map(
                 fn (array $limit) => '<span>'.e($limit[0]).' <b>'.e($limit[1]).'</b></span>',
                 $this->limits(),
