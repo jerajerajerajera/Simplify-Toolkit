@@ -125,6 +125,14 @@ body:has(.ps-server-top) form.tk-settings .fi-section:not(.fi-section .fi-sectio
    line: the column then grows past the page and its fields stick out (TK-B7). It keeps to the width it gets. */
 .tk-settings .fi-section.fi-section-not-contained { grid-template-columns: minmax(0, 1fr); }
 .tk-settings-body [id^=settings-] { scroll-margin-top: .5rem; }
+/* One part of the page at a time (General, Game, Software, Resources, Advanced): the list switches between them. */
+/* A column of the grid with only other parts in it goes too, so no empty gaps stand above the part. */
+.tk-settings[data-part="general"] .tk-settings-body :is([data-tk-part]:not([data-tk-part="general"]), .fi-grid-col:has([data-tk-part]):not(:has([data-tk-part="general"]))),
+.tk-settings[data-part="game"] .tk-settings-body :is([data-tk-part]:not([data-tk-part="game"]), .fi-grid-col:has([data-tk-part]):not(:has([data-tk-part="game"]))),
+.tk-settings[data-part="software"] .tk-settings-body :is([data-tk-part]:not([data-tk-part="software"]), .fi-grid-col:has([data-tk-part]):not(:has([data-tk-part="software"]))),
+.tk-settings[data-part="resources"] .tk-settings-body :is([data-tk-part]:not([data-tk-part="resources"]), .fi-grid-col:has([data-tk-part]):not(:has([data-tk-part="resources"]))),
+.tk-settings[data-part="advanced"] .tk-settings-body :is([data-tk-part]:not([data-tk-part="advanced"]), .fi-grid-col:has([data-tk-part]):not(:has([data-tk-part="advanced"]))) { display: none; }
+.tk-settings-sftp > .fi-section-header { cursor: pointer; }
 .tk-settings-icon-label { display: block; margin-bottom: -.75rem; font-size: .875rem; font-weight: 500; line-height: 1.5rem; color: var(--ps-ink, var(--gray-950)); }
 .tk-command { display: block; white-space: pre-wrap; overflow-wrap: anywhere; padding: .5rem .75rem; border-radius: var(--ps-radius-sm, .375rem); background: var(--ps-raised, var(--gray-100)); color: var(--ps-muted, var(--gray-600)); font-size: .75rem; }
 .tk-limits { display: flex; flex-wrap: wrap; gap: .375rem 1rem; font-size: .8125rem; color: var(--ps-muted, var(--gray-600)); }
@@ -168,3 +176,12 @@ html.ps-fit body:has(.ps-server-top) .fi-main .tk-side { gap: 0 !important; }
 .tk-backup-needed { display: flex; flex: 1 1 100%; flex-wrap: wrap; align-items: center; gap: 12px; width: 100%; min-width: 0; padding: 12px 14px; border: 1px solid color-mix(in srgb, var(--ps-warn, var(--warning-500)) 40%, transparent); border-radius: var(--ps-radius, 10px); background: color-mix(in srgb, var(--ps-warn, var(--warning-500)) 10%, transparent); font-size: 14px; }
 .tk-backup-needed > span { flex: 1 1 220px; min-width: 0; }
 .tk-backup-needed-icon { flex: none; width: 20px; height: 20px; color: var(--ps-warn, var(--warning-600)); }
+.tk-backup-ok { display: flex; flex: 1 1 100%; align-items: center; gap: 12px; width: 100%; font-size: 14px; color: var(--ps-ok, var(--success-600)); }
+.tk-backup-ok .tk-backup-needed-icon { color: inherit; }
+.tk-pack-root .tk-backup-needed { margin-top: 12px; }
+.tk-software-change { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.tk-software-change > span { display: flex; flex: 1 1 220px; flex-direction: column; gap: 2px; min-width: 0; font-size: 14px; }
+.tk-software-change > span > span { color: var(--ps-muted, var(--gray-500)); font-size: 13px; }
+.tk-step { display: flex; align-items: center; gap: 8px; margin-top: 4px; font-size: 14px; font-weight: 600; color: var(--ps-ink, var(--gray-950)); }
+.dark .tk-step { color: var(--ps-ink, #fff); }
+.tk-step b { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 999px; background: color-mix(in srgb, var(--ps-accent, var(--primary-600)) 14%, transparent); color: var(--ps-accent, var(--primary-600)); font-size: 12px; }

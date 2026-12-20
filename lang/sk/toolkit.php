@@ -6,6 +6,13 @@ return [
     ],
     'settings_page' => [
         'sections' => 'Sekcie',
+        'parts' => [
+            'general' => 'Všeobecné',
+            'game' => 'Hra',
+            'software' => 'Softvér',
+            'resources' => 'Prostriedky',
+            'advanced' => 'Pokročilé',
+        ],
         'copy_id' => 'Kopírovať ID servera',
         'id_copied' => 'ID servera skopírované',
         'more' => 'Viac',

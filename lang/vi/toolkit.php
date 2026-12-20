@@ -6,6 +6,13 @@ return [
     ],
     'settings_page' => [
         'sections' => 'Mục',
+        'parts' => [
+            'general' => 'Chung',
+            'game' => 'Trò chơi',
+            'software' => 'Phần mềm',
+            'resources' => 'Tài nguyên',
+            'advanced' => 'Nâng cao',
+        ],
         'copy_id' => 'Sao chép ID máy chủ',
         'id_copied' => 'Đã sao chép ID máy chủ',
         'more' => 'Thêm',

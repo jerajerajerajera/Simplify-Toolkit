@@ -2,6 +2,25 @@
 
 ## Unreleased
 
+### Fixed
+
+- Update pack on an FTB (NeoForge) pack: the server did not start after the update ("Unable to access jarfile
+  start-server.jar"), while the bell said it was updated. The egg's install script left the old NeoForge next to the
+  new one and then could not link `unix_args.txt`. The old loader files now go before the pack is installed again, and
+  an installation that leaves no start file is reported in the bell instead of started (TK-B28).
+- Update pack and Change software could not make their backup when the server's backups were full (for example 3 of
+  3) or off (a backup limit of 0, often on a server moved from Pterodactyl), and said "delete an old backup". The
+  update now makes one extra backup above the limit, and says so; the limit itself stays as it is, and never more than
+  one backup goes above it. The button reads **Backup and update to …** (TK-B29).
+
+### Changed
+
+- **Settings** of a server is simpler: five parts (General, Game, Software, Resources, Advanced) instead of seven
+  sections on one long page, and one part is shown at a time. SFTP details are folded away under General. Software
+  has Update pack and **Change software** together; Change software opens in three steps (Choose, Backup, Confirm).
+  Resources holds Server Maker's Performance and the limits; Advanced holds Startup and notifications. Other add-ons
+  can place a section with `data-tk-part` (README).
+
 ### Added
 
 - **Server software** on the Settings page of a Minecraft server, also without Simplify Server Maker: switch to other

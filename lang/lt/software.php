@@ -5,6 +5,13 @@ declare(strict_types=1);
 return [
     'title' => 'Serverio programinė įranga',
     'now' => 'Dabar: :software',
+    'change' => 'Keisti programinę įrangą',
+    'change_help' => 'Kita programinė įranga, kita Minecraft versija ar kitas modpack.',
+    'steps' => [
+        'choose' => 'Pasirinkti',
+        'backup' => 'Atsarginė kopija',
+        'confirm' => 'Patvirtinti',
+    ],
     'types' => [
         'vanilla' => 'Vanilla',
         'plugins' => 'Įskiepiai',
@@ -36,10 +43,10 @@ return [
     ],
     'backup_name' => 'Serverio programinė įranga',
     'backup' => [
+        'ok' => 'Yra sėkminga atsarginė kopija iš paskutinių 30 minučių.',
         'create' => 'Sukurti atsarginę kopiją',
         'running' => 'Daroma atsarginė kopija. Įdiegti galėsite, kai ji bus baigta.',
         'started' => 'Atsarginė kopija pradėta. Tai gali užtrukti kelias minutes.',
         'failed' => 'Atsarginės kopijos pradėti nepavyko.',
-        'no_room' => 'Serveryje nėra vietos dar vienai kopijai. Pirmiausia ištrinkite seną.',
     ],
 ];

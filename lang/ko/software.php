@@ -5,6 +5,13 @@ declare(strict_types=1);
 return [
     'title' => '서버 소프트웨어',
     'now' => '현재: :software',
+    'change' => '소프트웨어 변경',
+    'change_help' => '다른 소프트웨어, 다른 Minecraft 버전 또는 다른 모드팩.',
+    'steps' => [
+        'choose' => '선택',
+        'backup' => '백업',
+        'confirm' => '확인',
+    ],
     'types' => [
         'vanilla' => 'Vanilla',
         'plugins' => '플러그인',
@@ -36,10 +43,10 @@ return [
     ],
     'backup_name' => '서버 소프트웨어',
     'backup' => [
+        'ok' => '최근 30분 이내의 성공한 백업이 있습니다.',
         'create' => '백업 만들기',
         'running' => '백업을 만드는 중입니다. 끝나면 설치할 수 있습니다.',
         'started' => '백업을 시작했습니다. 몇 분 걸릴 수 있습니다.',
         'failed' => '백업을 시작할 수 없습니다.',
-        'no_room' => '이 서버에는 백업을 더 만들 공간이 없습니다. 먼저 오래된 백업을 삭제하세요.',
     ],
 ];

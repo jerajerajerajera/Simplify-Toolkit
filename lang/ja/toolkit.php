@@ -6,6 +6,13 @@ return [
     ],
     'settings_page' => [
         'sections' => 'セクション',
+        'parts' => [
+            'general' => '一般',
+            'game' => 'ゲーム',
+            'software' => 'ソフトウェア',
+            'resources' => 'リソース',
+            'advanced' => '詳細',
+        ],
         'copy_id' => 'サーバー ID をコピー',
         'id_copied' => 'サーバー ID をコピーしました',
         'more' => 'その他',

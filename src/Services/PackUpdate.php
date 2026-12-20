@@ -9,7 +9,6 @@ use App\Models\Backup;
 use App\Models\Server;
 use App\Models\User;
 use App\Repositories\Daemon\DaemonServerRepository;
-use App\Services\Backups\InitiateBackupService;
 use App\Services\Servers\ReinstallServerService;
 use BackedEnum;
 use Closure;
@@ -142,8 +141,8 @@ final class PackUpdate
         if ($pack === null || ! array_key_exists($version, $pack['versions'])) {
             throw ValidationException::withMessages(['version' => $t('no_version')]);
         }
-        if (! self::backupRoom($server)) {
-            throw ValidationException::withMessages(['version' => $t('no_room')]);
+        if (! BackupRoom::canMake($server)) {
+            throw ValidationException::withMessages(['version' => BackupRoom::message($server)]);
         }
         Cache::put(self::key((int) $server->id), [
             'server_id' => (int) $server->id,
@@ -162,13 +161,6 @@ final class PackUpdate
         $list[(int) $server->id] = true;
         Cache::put(self::LIST, $list, now()->addDay());
         self::advance($server);
-    }
-
-    /** Whether Pelican lets this server make one more backup (its limit, counting the ones running). */
-    public static function backupRoom(Server $server): bool
-    {
-        return (int) $server->backup_limit > 0
-            && $server->backups()->where(fn ($query) => $query->whereNull('completed_at')->orWhere('is_successful', true))->count() < (int) $server->backup_limit;
     }
 
     /** Every running update one step further; for the scheduler. */
@@ -261,7 +253,7 @@ final class PackUpdate
                 if ($state['backup_id'] === null) {
                     $backup = self::$backup !== null
                         ? (self::$backup)($server, $state)
-                        : app(InitiateBackupService::class)->handle($server, __('simplify-toolkit::modpack.backup_name', ['version' => $state['label']]));
+                        : BackupRoom::make($server, __('simplify-toolkit::modpack.backup_name', ['version' => $state['label']]));
 
                     return [...$state, 'backup_id' => (int) $backup->id];
                 }
@@ -281,6 +273,8 @@ final class PackUpdate
 
                 return [...$state, 'stage' => 'installing', 'since' => time()];
             case 'installing':
+                // The old loader goes first, so the installer can link the new one (LoaderFiles).
+                LoaderFiles::clear($server);
                 $apply = self::$install ?? fn (Server $server, array $state) => self::reinstall($server, PackVersions::VARIABLE[$state['pack']], (string) $state['version']);
                 $apply($server, $state);
 
@@ -297,6 +291,12 @@ final class PackUpdate
                     if ($waited > self::STEP_GIVE_UP) {
                         self::fail($server, $state, 'install');
                     }
+
+                    return null;
+                }
+                // An install script can end as finished without the file the server starts from.
+                if (LoaderFiles::startFileMissing($server)) {
+                    self::fail($server, $state, 'start_file');
 
                     return null;
                 }

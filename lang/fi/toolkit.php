@@ -6,6 +6,13 @@ return [
     ],
     'settings_page' => [
         'sections' => 'Osiot',
+        'parts' => [
+            'general' => 'Yleiset',
+            'game' => 'Peli',
+            'software' => 'Ohjelmisto',
+            'resources' => 'Resurssit',
+            'advanced' => 'Lisäasetukset',
+        ],
         'copy_id' => 'Kopioi palvelimen tunnus',
         'id_copied' => 'Palvelimen tunnus kopioitu',
         'more' => 'Lisää',

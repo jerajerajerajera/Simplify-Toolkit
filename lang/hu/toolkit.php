@@ -6,6 +6,13 @@ return [
     ],
     'settings_page' => [
         'sections' => 'Szakaszok',
+        'parts' => [
+            'general' => 'Általános',
+            'game' => 'Játék',
+            'software' => 'Szoftver',
+            'resources' => 'Erőforrások',
+            'advanced' => 'Speciális',
+        ],
         'copy_id' => 'Szerverazonosító másolása',
         'id_copied' => 'Szerverazonosító másolva',
         'more' => 'Továbbiak',

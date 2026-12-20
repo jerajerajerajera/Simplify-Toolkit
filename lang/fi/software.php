@@ -5,6 +5,13 @@ declare(strict_types=1);
 return [
     'title' => 'Palvelinohjelmisto',
     'now' => 'Nyt: :software',
+    'change' => 'Vaihda ohjelmisto',
+    'change_help' => 'Muu ohjelmisto, toinen Minecraft-versio tai toinen modipaketti.',
+    'steps' => [
+        'choose' => 'Valitse',
+        'backup' => 'Varmuuskopio',
+        'confirm' => 'Vahvista',
+    ],
     'types' => [
         'vanilla' => 'Vanilla',
         'plugins' => 'Pluginit',
@@ -36,10 +43,10 @@ return [
     ],
     'backup_name' => 'Palvelinohjelmisto',
     'backup' => [
+        'ok' => 'Viimeisen 30 minuutin ajalta on onnistunut varmuuskopio.',
         'create' => 'Tee varmuuskopio',
         'running' => 'Varmuuskopiota tehdään. Voit asentaa, kun se on valmis.',
         'started' => 'Varmuuskopio aloitettu. Tämä voi kestää muutaman minuutin.',
         'failed' => 'Varmuuskopiota ei voitu aloittaa.',
-        'no_room' => 'Palvelimella ei ole tilaa uudelle varmuuskopiolle. Poista ensin vanha.',
     ],
 ];

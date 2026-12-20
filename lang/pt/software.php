@@ -5,6 +5,13 @@ declare(strict_types=1);
 return [
     'title' => 'Software do servidor',
     'now' => 'Agora: :software',
+    'change' => 'Mudar software',
+    'change_help' => 'Outro software, outra versão do Minecraft ou outro modpack.',
+    'steps' => [
+        'choose' => 'Escolher',
+        'backup' => 'Cópia de segurança',
+        'confirm' => 'Confirmar',
+    ],
     'types' => [
         'vanilla' => 'Vanilla',
         'plugins' => 'Plugins',
@@ -36,10 +43,10 @@ return [
     ],
     'backup_name' => 'Software do servidor',
     'backup' => [
+        'ok' => 'Existe uma cópia de segurança bem-sucedida dos últimos 30 minutos.',
         'create' => 'Criar cópia de segurança',
         'running' => 'Está a ser feita uma cópia de segurança. Pode instalar quando terminar.',
         'started' => 'Cópia de segurança iniciada. Pode demorar alguns minutos.',
         'failed' => 'Não foi possível iniciar a cópia de segurança.',
-        'no_room' => 'Este servidor não tem espaço para outra cópia de segurança. Apague primeiro uma antiga.',
     ],
 ];

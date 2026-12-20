@@ -7,6 +7,10 @@
     $stages = ['stopping', 'backup', 'installing', 'starting'];
     $stage = $progress['stage'] ?? null;
     $recent = $progress !== null && time() - (int) ($progress['since'] ?? 0) < 900;
+    // TK-B29: backups full or off: the update makes one extra backup above the limit, and says so.
+    $server = \Filament\Facades\Filament::getTenant();
+    $room = $server instanceof \App\Models\Server && ! $running ? \Simplify\Toolkit\Services\BackupRoom::state($server) : 'ok';
+    $extra = $room === 'ok' || \Simplify\Toolkit\Services\BackupRoom::canMake($server);
 @endphp
 <div class="tk-pack-root" @if ($running) wire:poll.5s @endif>
     <section class="tk-pack" data-pack-update aria-label="{{ $pack['title'] ?? '' }}">
@@ -22,8 +26,12 @@
             @endif
         </div>
         @unless ($running)
-            <x-filament::button :color="$newer ? 'primary' : 'gray'" icon="tabler-refresh" wire:click="{{ $action->getLivewireClickHandler() }}" wire:loading.attr="disabled" :disabled="$action->isDisabled()">
-                {{ $newer ? $t('update_to', ['version' => $newestLabel]) : $t('update_pack') }}
+            <x-filament::button :color="$newer ? 'primary' : 'gray'" icon="tabler-refresh" wire:click="{{ $action->getLivewireClickHandler() }}" wire:loading.attr="disabled" :disabled="$action->isDisabled() || ! $extra">
+                @if ($room !== 'ok')
+                    {{ $newer ? __('simplify-toolkit::backup.backup_update_to', ['version' => $newestLabel]) : __('simplify-toolkit::backup.backup_update') }}
+                @else
+                    {{ $newer ? $t('update_to', ['version' => $newestLabel]) : $t('update_pack') }}
+                @endif
             </x-filament::button>
         @endunless
     </section>
@@ -48,5 +56,8 @@
         <p class="tk-pack-help tk-pack-failed" role="status">{{ $t('failed.'.($progress['reason'] ?? 'error'), ['pack' => $progress['title']]) }}</p>
     @else
         <p class="tk-pack-help">{{ $t('help') }}</p>
+    @endif
+    @if ($room !== 'ok')
+        @include('simplify-toolkit::components.backup-room', ['server' => $server, 'for' => 'update'])
     @endif
 </div>

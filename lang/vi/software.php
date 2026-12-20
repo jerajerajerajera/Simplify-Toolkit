@@ -5,6 +5,13 @@ declare(strict_types=1);
 return [
     'title' => 'Phần mềm máy chủ',
     'now' => 'Hiện tại: :software',
+    'change' => 'Đổi phần mềm',
+    'change_help' => 'Phần mềm khác, phiên bản Minecraft khác hoặc modpack khác.',
+    'steps' => [
+        'choose' => 'Chọn',
+        'backup' => 'Sao lưu',
+        'confirm' => 'Xác nhận',
+    ],
     'types' => [
         'vanilla' => 'Vanilla',
         'plugins' => 'Plugin',
@@ -36,10 +43,10 @@ return [
     ],
     'backup_name' => 'Phần mềm máy chủ',
     'backup' => [
+        'ok' => 'Đã có một bản sao lưu thành công trong 30 phút qua.',
         'create' => 'Tạo bản sao lưu',
         'running' => 'Đang tạo bản sao lưu. Bạn có thể cài khi xong.',
         'started' => 'Đã bắt đầu sao lưu. Có thể mất vài phút.',
         'failed' => 'Không thể bắt đầu sao lưu.',
-        'no_room' => 'Máy chủ không còn chỗ cho bản sao lưu khác. Hãy xoá một bản cũ trước.',
     ],
 ];

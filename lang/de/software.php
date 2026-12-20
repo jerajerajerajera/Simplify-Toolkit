@@ -5,6 +5,13 @@ declare(strict_types=1);
 return [
     'title' => 'Server-Software',
     'now' => 'Jetzt: :software',
+    'change' => 'Software ändern',
+    'change_help' => 'Andere Software, eine andere Minecraft-Version oder ein anderes Modpack.',
+    'steps' => [
+        'choose' => 'Auswählen',
+        'backup' => 'Backup',
+        'confirm' => 'Bestätigen',
+    ],
     'types' => [
         'vanilla' => 'Vanilla',
         'plugins' => 'Plugins',
@@ -36,10 +43,10 @@ return [
     ],
     'backup_name' => 'Server-Software',
     'backup' => [
+        'ok' => 'Ein erfolgreiches Backup der letzten 30 Minuten ist vorhanden.',
         'create' => 'Backup erstellen',
         'running' => 'Ein Backup wird erstellt. Danach kannst du installieren.',
         'started' => 'Backup gestartet. Das kann ein paar Minuten dauern.',
         'failed' => 'Das Backup konnte nicht starten.',
-        'no_room' => 'Dieser Server hat keinen Platz für ein weiteres Backup. Lösche zuerst ein altes Backup.',
     ],
 ];

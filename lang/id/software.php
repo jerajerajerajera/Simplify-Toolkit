@@ -5,6 +5,13 @@ declare(strict_types=1);
 return [
     'title' => 'Perangkat lunak server',
     'now' => 'Sekarang: :software',
+    'change' => 'Ganti perangkat lunak',
+    'change_help' => 'Perangkat lunak lain, versi Minecraft lain, atau modpack lain.',
+    'steps' => [
+        'choose' => 'Pilih',
+        'backup' => 'Cadangan',
+        'confirm' => 'Konfirmasi',
+    ],
     'types' => [
         'vanilla' => 'Vanilla',
         'plugins' => 'Plugin',
@@ -36,10 +43,10 @@ return [
     ],
     'backup_name' => 'Perangkat lunak server',
     'backup' => [
+        'ok' => 'Ada cadangan yang berhasil dari 30 menit terakhir.',
         'create' => 'Buat cadangan',
         'running' => 'Cadangan sedang dibuat. Kamu bisa memasang setelah selesai.',
         'started' => 'Cadangan dimulai. Ini bisa memakan beberapa menit.',
         'failed' => 'Cadangan tidak bisa dimulai.',
-        'no_room' => 'Server ini tidak punya ruang untuk cadangan lagi. Hapus cadangan lama dulu.',
     ],
 ];

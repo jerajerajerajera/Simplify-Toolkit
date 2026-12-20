@@ -253,7 +253,7 @@ final class ServerSettings extends Page implements HasSchemas
             ...($this->hasNotifications() ? [$this->notificationsSection()] : []),
             $this->limitsSection(),
         ];
-        $contents = View::make('simplify-toolkit::components.settings-contents')->viewData(['contents' => $this->contents()])
+        $contents = View::make('simplify-toolkit::components.settings-contents')->viewData(['parts' => $this->parts()])
             ->columnSpan(['default' => 'full', 'lg' => 1]);
         $body = Group::make($sections)->columnSpan(['default' => 'full', 'lg' => 4])->extraAttributes(['class' => 'tk-settings-body']);
         $columns = ['default' => 1, 'lg' => 5];
@@ -271,22 +271,12 @@ final class ServerSettings extends Page implements HasSchemas
         $sftp = $this->can(SubuserPermission::FileSftp);
 
         return Section::make(trans('server/setting.server_info.title'))->icon('tabler-server')
-            ->extraAttributes(SettingsSections::anchor('settings-server'))->contained(! self::withCore())
+            ->extraAttributes(SettingsSections::anchor('settings-server', 'general'))->contained(! self::withCore())
             ->statePath('server')->columns(['default' => 1, 'md' => 2])
             ->schema([
                 TextInput::make('name')->label(trans('server/setting.server_info.name'))
                     ->required()->maxLength(191)
                     ->disabled(fn () => ! $this->can(SubuserPermission::SettingsRename)),
-                TextInput::make('sftp')->label(trans('server/setting.server_info.sftp.connection'))
-                    ->visible($sftp)->dehydrated(false)->disabled()->copyable()
-                    ->formatStateUsing(fn () => $server->getSftpUrl()),
-                Textarea::make('description')->label(trans('server/setting.server_info.description'))
-                    ->columnSpanFull()->autosize()
-                    ->visible(fn () => (bool) config('panel.editable_server_descriptions'))
-                    ->disabled(fn () => ! $this->can(SubuserPermission::SettingsDescription)),
-                TextInput::make('sftp_username')->label(trans('server/setting.server_info.sftp.username'))
-                    ->visible($sftp)->dehydrated(false)->disabled()->copyable()
-                    ->formatStateUsing(fn () => user()?->username.'.'.$server->uuid_short),
                 // The icon the panel shows for this server, with its buttons under a label like the fields beside it.
                 Group::make([
                     Text::make(new HtmlString('<span class="tk-settings-icon-label">'.e(__('simplify-toolkit::toolkit.settings_page.panel_icon')).'</span>')),
@@ -295,6 +285,23 @@ final class ServerSettings extends Page implements HasSchemas
                         DeleteIcon::make()->iconStoragePath(Server::getIconStoragePath())->authorize(fn () => $this->can(SubuserPermission::SettingsChangeIcon)),
                     ]),
                 ])->extraAttributes(['class' => 'tk-settings-icon-field'])->visible(fn () => $this->can(SubuserPermission::SettingsChangeIcon)),
+                Textarea::make('description')->label(trans('server/setting.server_info.description'))
+                    ->columnSpanFull()->autosize()
+                    ->visible(fn () => (bool) config('panel.editable_server_descriptions'))
+                    ->disabled(fn () => ! $this->can(SubuserPermission::SettingsDescription)),
+                // SFTP details, folded away: few people need them, and they are one click away.
+                Section::make(trans('server/setting.server_info.sftp.title'))->icon('tabler-folder-share')
+                    ->collapsible()->collapsed()->contained(false)->columnSpanFull()->columns(['default' => 1, 'md' => 2])
+                    ->visible($sftp)
+                    ->extraAttributes(['class' => 'tk-settings-sftp'])
+                    ->schema([
+                        TextInput::make('sftp')->label(trans('server/setting.server_info.sftp.connection'))
+                            ->dehydrated(false)->disabled()->copyable()
+                            ->formatStateUsing(fn () => $server->getSftpUrl()),
+                        TextInput::make('sftp_username')->label(trans('server/setting.server_info.sftp.username'))
+                            ->dehydrated(false)->disabled()->copyable()
+                            ->formatStateUsing(fn () => user()?->username.'.'.$server->uuid_short),
+                    ]),
             ]);
     }
 
@@ -306,7 +313,7 @@ final class ServerSettings extends Page implements HasSchemas
         return [
             Section::make(__('simplify-toolkit::minecraft.title'))->icon('tabler-cube')
                 ->description(__('simplify-toolkit::minecraft.restart_help'))
-                ->extraAttributes(SettingsSections::anchor('settings-minecraft'))->contained(! self::withCore())
+                ->extraAttributes(SettingsSections::anchor('settings-minecraft', 'game'))->contained(! self::withCore())
                 ->statePath('game')->disabled($change)
                 ->schema([
                     Text::make(__('simplify-toolkit::minecraft.unreachable'))->color('danger')->visible(fn () => $this->unreachable),
@@ -375,7 +382,7 @@ final class ServerSettings extends Page implements HasSchemas
         $update = $this->can(SubuserPermission::StartupUpdate);
 
         return Section::make(trans('server/startup.title'))->icon('tabler-player-play')
-            ->extraAttributes(SettingsSections::anchor('settings-startup'))->contained(! self::withCore())
+            ->extraAttributes(SettingsSections::anchor('settings-startup', 'advanced'))->contained(! self::withCore())
             ->statePath('startup')->columns(['default' => 1, 'md' => 2])
             ->schema([
                 // A command or image the egg does not list was set by an admin: shown, not changed here.
@@ -425,7 +432,7 @@ final class ServerSettings extends Page implements HasSchemas
         $t = fn (string $key, array $replace = []) => __('simplify-toolkit::modpack.'.$key, $replace);
 
         return Section::make($t('title'))->icon('tabler-packages')
-            ->extraAttributes(SettingsSections::anchor('settings-modpack'))->contained(! self::withCore())
+            ->extraAttributes(SettingsSections::anchor('settings-modpack', 'software'))->contained(! self::withCore())
             ->schema([Actions::make([
                 Action::make('updatePack')
                     ->view('simplify-toolkit::components.pack-update')
@@ -488,7 +495,7 @@ final class ServerSettings extends Page implements HasSchemas
     private function notificationsSection(): Section
     {
         return Section::make(trans('server/setting.notifications.title'))->icon('tabler-bell')
-            ->extraAttributes(SettingsSections::anchor('settings-notifications'))->contained(! self::withCore())
+            ->extraAttributes(SettingsSections::anchor('settings-notifications', 'advanced'))->contained(! self::withCore())
             ->statePath('notifications')
             ->schema([
                 Toggle::make(ServerUserSettingKey::ManualBackupNotifications->value)
@@ -503,7 +510,7 @@ final class ServerSettings extends Page implements HasSchemas
     private function limitsSection(): Section
     {
         return Section::make(trans('server/setting.server_info.limits.title'))->icon('tabler-chart-bar')
-            ->extraAttributes(SettingsSections::anchor('settings-limits'))->contained(! self::withCore())
+            ->extraAttributes(SettingsSections::anchor('settings-limits', 'resources'))->contained(! self::withCore())
             ->schema([Text::make(fn () => new HtmlString('<span class="tk-limits">'.implode('', array_map(
                 fn (array $limit) => '<span>'.e($limit[0]).' <b>'.e($limit[1]).'</b></span>',
                 $this->limits(),
@@ -528,29 +535,48 @@ final class ServerSettings extends Page implements HasSchemas
     }
 
     /**
-     * The sections in the order of the page, for the list beside the card (desktop) or above it (phone).
+     * The sections in the order of the page, each with the part it is shown in.
      *
-     * @return list<array{id: string, label: string, icon: string}>
+     * @return list<array{id: string, label: string, icon: string, part: string}>
      */
     public function contents(): array
     {
-        $list = [['id' => 'settings-server', 'label' => trans('server/setting.server_info.title'), 'icon' => 'tabler-server']];
+        $list = [['id' => 'settings-server', 'label' => trans('server/setting.server_info.title'), 'icon' => 'tabler-server', 'part' => 'general']];
         if ($this->hasGame()) {
-            $list[] = ['id' => 'settings-minecraft', 'label' => __('simplify-toolkit::minecraft.title'), 'icon' => 'tabler-cube'];
+            $list[] = ['id' => 'settings-minecraft', 'label' => __('simplify-toolkit::minecraft.title'), 'icon' => 'tabler-cube', 'part' => 'game'];
         }
         if ($this->hasStartup()) {
-            $list[] = ['id' => 'settings-startup', 'label' => trans('server/startup.title'), 'icon' => 'tabler-player-play'];
+            $list[] = ['id' => 'settings-startup', 'label' => trans('server/startup.title'), 'icon' => 'tabler-player-play', 'part' => 'advanced'];
         }
         if ($this->pack() !== null) {
-            $list[] = ['id' => 'settings-modpack', 'label' => __('simplify-toolkit::modpack.title'), 'icon' => 'tabler-packages'];
+            $list[] = ['id' => 'settings-modpack', 'label' => __('simplify-toolkit::modpack.title'), 'icon' => 'tabler-packages', 'part' => 'software'];
         }
         array_push($list, ...SettingsSections::contents($this->server()));
         if ($this->hasNotifications()) {
-            $list[] = ['id' => 'settings-notifications', 'label' => trans('server/setting.notifications.title'), 'icon' => 'tabler-bell'];
+            $list[] = ['id' => 'settings-notifications', 'label' => trans('server/setting.notifications.title'), 'icon' => 'tabler-bell', 'part' => 'advanced'];
         }
-        $list[] = ['id' => 'settings-limits', 'label' => trans('server/setting.server_info.limits.title'), 'icon' => 'tabler-chart-bar'];
+        $list[] = ['id' => 'settings-limits', 'label' => trans('server/setting.server_info.limits.title'), 'icon' => 'tabler-chart-bar', 'part' => 'resources'];
 
         return $list;
+    }
+
+    /**
+     * The parts of the page that have a section here, in their order: the list beside the card switches between them,
+     * and only one is shown at a time.
+     *
+     * @return list<array{id: string, label: string, icon: string}>
+     */
+    public function parts(): array
+    {
+        $present = array_flip(array_column($this->contents(), 'part'));
+        $parts = [];
+        foreach (SettingsSections::PARTS as $part => $icon) {
+            if (isset($present[$part])) {
+                $parts[] = ['id' => $part, 'label' => __('simplify-toolkit::toolkit.settings_page.parts.'.$part), 'icon' => $icon];
+            }
+        }
+
+        return $parts;
     }
 
     /**

@@ -114,38 +114,36 @@ async function run(browser, viewport) {
   await context.close();
 }
 
-// TK-B27: each item of the list of sections scrolls its section into view, the last one too, and the item is marked.
+// Settings shows one part at a time: each item of the list shows its part, and only that part (TK-B27, five parts).
+// An address with #settings-… opens the part of that section, at that section.
 async function sectionList(url) {
-  const items = await page.$$eval('.tk-settings-contents a', (as) => as.map((a) => a.getAttribute('href').slice(1)));
-  say('the Settings page lists its sections', items.length >= 3, { items });
-  const where = (id) => page.evaluate((id) => {
-    const el = document.querySelector(`[data-tk-section="${id}"]`);
-    if (!el) return null;
-    const r = el.getBoundingClientRect();
-    return { top: Math.round(r.top), bottom: Math.round(r.bottom), height: innerHeight };
-  }, id);
-  const missing = [];
-  const notShown = [];
-  // The list on a phone is a row of chips at the top: it scrolls away, so go back to the top before each item.
-  for (const id of [...items.slice(1), items[0]]) {
-    const link = page.locator(`.tk-settings-contents a[href="#${id}"]`);
+  const parts = await page.$$eval('.tk-settings-contents a', (as) => as.map((a) => a.dataset.tkPartLink));
+  say('the Settings page lists its parts', parts.length >= 3, { parts });
+  const wrong = [];
+  for (const part of [...parts.slice(1), parts[0]]) {
+    const link = page.locator(`.tk-settings-contents a[data-tk-part-link="${part}"]`);
     await link.scrollIntoViewIfNeeded().catch(() => {});
     await link.click();
-    await sleep(900);
-    const box = await where(id);
-    if (!box) missing.push(id);
-    else if (box.top < -2 || box.top > box.height - 40) notShown.push({ id, ...box });
+    await sleep(500);
+    const shown = await page.$$eval('.tk-settings-body [data-tk-section]', (els) => els.filter((el) => el.offsetParent !== null).map((el) => el.dataset.tkPart));
+    const marked = await link.evaluate((a) => a.classList.contains('is-open'));
+    if (shown.length === 0 || shown.some((p) => p !== part) || !marked) wrong.push({ part, shown, marked });
   }
-  say('every section has its anchor', missing.length === 0, missing);
-  say('every item of the list brings its section into view', notShown.length === 0, notShown);
-  const last = items[items.length - 2];
+  say('every item of the list shows its part and only that part', wrong.length === 0, wrong);
+  const sections = await page.$$eval('.tk-settings-body [data-tk-section]', (els) => els.map((el) => ({ id: el.dataset.tkSection, part: el.dataset.tkPart })));
+  const last = sections[sections.length - 1];
   if (last) {
     // A new page load, as Minecraft's old address and Simplify's links do: first another page.
     await goto('/');
-    await goto(`${url}#${last}`);
+    await goto(`${url}#${last.id}`);
     await sleep(900);
-    const box = await where(last);
-    say('an address with #settings-… opens at that section', !!box && box.top > -2 && box.top < box.height - 40, { id: last, box });
+    const box = await page.evaluate((id) => {
+      const el = document.querySelector(`[data-tk-section="${id}"]`);
+      if (!el || el.offsetParent === null) return null;
+      const r = el.getBoundingClientRect();
+      return { top: Math.round(r.top), height: innerHeight };
+    }, last.id);
+    say('an address with #settings-… opens the part of that section, at that section', !!box && box.top > -2 && box.top < box.height - 40, { last, box });
   }
 }
 

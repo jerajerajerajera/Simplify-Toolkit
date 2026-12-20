@@ -6,6 +6,13 @@ return [
     ],
     'settings_page' => [
         'sections' => '섹션',
+        'parts' => [
+            'general' => '일반',
+            'game' => '게임',
+            'software' => '소프트웨어',
+            'resources' => '리소스',
+            'advanced' => '고급',
+        ],
         'copy_id' => '서버 ID 복사',
         'id_copied' => '서버 ID를 복사했습니다',
         'more' => '더 보기',

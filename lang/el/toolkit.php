@@ -6,6 +6,13 @@ return [
     ],
     'settings_page' => [
         'sections' => 'Ενότητες',
+        'parts' => [
+            'general' => 'Γενικά',
+            'game' => 'Παιχνίδι',
+            'software' => 'Λογισμικό',
+            'resources' => 'Πόροι',
+            'advanced' => 'Για προχωρημένους',
+        ],
         'copy_id' => 'Αντιγραφή ID διακομιστή',
         'id_copied' => 'Το ID διακομιστή αντιγράφηκε',
         'more' => 'Περισσότερα',

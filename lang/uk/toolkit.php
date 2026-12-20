@@ -6,6 +6,13 @@ return [
     ],
     'settings_page' => [
         'sections' => 'Розділи',
+        'parts' => [
+            'general' => 'Загальні',
+            'game' => 'Гра',
+            'software' => 'ПЗ сервера',
+            'resources' => 'Ресурси',
+            'advanced' => 'Додатково',
+        ],
         'copy_id' => 'Скопіювати ID сервера',
         'id_copied' => 'ID сервера скопійовано',
         'more' => 'Більше',

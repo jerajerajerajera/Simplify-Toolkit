@@ -3,6 +3,7 @@
 // Loads Simplify Toolkit inside a real Pelican panel. Run from the panel folder after
 // `php artisan p:plugin:install simplify-toolkit`: php plugins/simplify-toolkit/tests/panel/smoke.php
 use App\Enums\ContainerStatus;
+use App\Exceptions\Service\Backup\TooManyBackupsException;
 use App\Facades\Activity;
 use App\Filament\Server\Pages\Console;
 use App\Models\Allocation;
@@ -14,6 +15,7 @@ use App\Models\Server;
 use App\Models\ServerVariable;
 use App\Models\User;
 use App\Repositories\Daemon\DaemonFileRepository;
+use App\Services\Backups\InitiateBackupService;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Section;
@@ -50,10 +52,12 @@ use Simplify\Toolkit\Livewire\ToolkitSettingsForm;
 use Simplify\Toolkit\Models\ApiKey;
 use Simplify\Toolkit\Models\Package;
 use Simplify\Toolkit\Services\AutomaticBackups;
+use Simplify\Toolkit\Services\BackupRoom;
 use Simplify\Toolkit\Services\CounterPlugins;
 use Simplify\Toolkit\Services\GameKind;
 use Simplify\Toolkit\Services\GameStatus;
 use Simplify\Toolkit\Services\Keys;
+use Simplify\Toolkit\Services\LoaderFiles;
 use Simplify\Toolkit\Services\Packages as ServerPackages;
 use Simplify\Toolkit\Services\PackUpdate;
 use Simplify\Toolkit\Services\PlayerCounter;
@@ -1293,7 +1297,7 @@ step('Update pack: the pack card on Settings, then stop, backup, the new version
     $egg = Egg::factory()->create(['name' => 'Smoke FTB Server', 'features' => ['eula']]);
     $pack = EggVariable::query()->create(['egg_id' => $egg->id, 'name' => 'Modpack', 'description' => '', 'env_variable' => 'FTB_MODPACK_ID', 'default_value' => '135', 'user_viewable' => true, 'user_editable' => true, 'rules' => ['required', 'string'], 'sort' => 1]);
     $version = EggVariable::query()->create(['egg_id' => $egg->id, 'name' => 'Modpack version', 'description' => '', 'env_variable' => 'FTB_MODPACK_VERSION_ID', 'default_value' => '', 'user_viewable' => true, 'user_editable' => true, 'rules' => ['nullable', 'string'], 'sort' => 2]);
-    $server = Server::factory()->create(['owner_id' => $admin->id, 'egg_id' => $egg->id, 'name' => 'smoke-pack-update', 'installed_at' => now(), 'backup_limit' => 2]);
+    $server = Server::factory()->create(['owner_id' => $admin->id, 'egg_id' => $egg->id, 'name' => 'smoke-pack-update', 'installed_at' => now(), 'backup_limit' => 5]);
     ServerVariable::query()->create(['server_id' => $server->id, 'variable_id' => $pack->id, 'variable_value' => '135']);
     ServerVariable::query()->create(['server_id' => $server->id, 'variable_id' => $version->id, 'variable_value' => '100577']);
     auth()->setUser($admin);
@@ -1321,6 +1325,17 @@ step('Update pack: the pack card on Settings, then stop, backup, the new version
     $installed = [];
     PackUpdate::$install = function (Server $server, array $state) use (&$installed) {
         $installed[] = $state['version'];
+    };
+    // TK-B28: the old loader goes before the install, and a server without its start file afterwards is no success.
+    $server->forceFill(['startup' => 'java @unix_args.txt'])->save();
+    $deleted = [];
+    $present = ['unix_args.txt', 'mods'];
+    LoaderFiles::$files = function (Server $server, string $action, array $files) use (&$deleted, &$present) {
+        if ($action === 'delete') {
+            $deleted = $files;
+        }
+
+        return $present;
     };
     // Filament sends bell messages through the queue; Pelican's queue worker does that on a real panel.
     config(['queue.default' => 'sync']);
@@ -1354,6 +1369,20 @@ step('Update pack: the pack card on Settings, then stop, backup, the new version
         if ($installed !== ['100686'] || $calls !== ['stop', 'start'] || PackUpdate::current($server)['stage'] !== 'done' || $note === null) {
             throw new RuntimeException('backup, install and start did not follow, or the bell has no message: '.json_encode([$installed, $calls, PackUpdate::current($server)]));
         }
+        if (! in_array('libraries/net/neoforged/neoforge', $deleted, true) || ! in_array('unix_args.txt', $deleted, true)) {
+            throw new RuntimeException('TK-B28: the old loader stayed before the install: '.json_encode($deleted));
+        }
+
+        // TK-B28: the install script ends as finished but left no start file: no start, a message in the bell.
+        $backupWorks = true;
+        $installed = $calls = [];
+        $present = ['mods'];
+        $wings = 'offline';
+        PackUpdate::begin($server, $admin, '100686', true);
+        $missing = $admin->notifications()->get()->first(fn ($note) => str_contains((string) ($note->data['title'] ?? ''), 'the file the server starts from is missing'));
+        if ($installed !== ['100686'] || in_array('start', $calls, true) || PackUpdate::current($server)['reason'] !== 'start_file' || $missing === null) {
+            throw new RuntimeException('TK-B28: a server without its start file was reported as updated or started: '.json_encode([$calls, PackUpdate::current($server)]));
+        }
 
         // A failed backup ends the update and installs nothing.
         $backupWorks = false;
@@ -1375,6 +1404,7 @@ step('Update pack: the pack card on Settings, then stop, backup, the new version
         }
     } finally {
         PackUpdate::$source = PackUpdate::$state = PackUpdate::$power = PackUpdate::$backup = PackUpdate::$install = null;
+        LoaderFiles::$files = null;
         Cache::forget('simplify-toolkit.pack-update.'.$server->id);
         $server->delete();
     }
@@ -1468,8 +1498,99 @@ step('Server software: other software from the eggs on the panel, after the name
         $vanilla->delete();
     }
 });
+step('Settings in five parts, one at a time; with backups full or off the update makes one extra backup and the limit stays (TK-B29)', function () use ($admin) {
+    $images = ['Java 21' => 'ghcr.io/parkervcp/yolks:java_21'];
+    $paper = Egg::factory()->create(['name' => 'Smoke Paper Parts', 'features' => ['eula'], 'docker_images' => $images]);
+    $owner = User::factory()->create();
+    Filament::setTenant(null);
+    // A server moved from Pterodactyl: its backup limit is 0.
+    $server = Server::factory()->create(['owner_id' => $owner->id, 'egg_id' => $paper->id, 'name' => 'Smoke Old Server', 'installed_at' => now(), 'image' => $images['Java 21'], 'backup_limit' => 0]);
+    try {
+        Filament::setCurrentPanel(Filament::getPanel('server'));
+        Filament::setTenant($server);
+        // The parts, in their order; each section in one of them, and the list switches between parts.
+        $page = Livewire::actingAs($admin)->test(ServerSettings::class);
+        $parts = array_column($page->instance()->parts(), 'id');
+        if ($parts !== ['general', 'game', 'software', 'resources', 'advanced']) {
+            throw new RuntimeException('the parts of Settings: '.json_encode($parts));
+        }
+        $html = $page->html();
+        foreach (['data-tk-part="general"', 'data-tk-part="software"', 'href="#part-advanced"', 'data-software-change', 'SFTP'] as $text) {
+            if (! str_contains($html, $text)) {
+                throw new RuntimeException("Settings does not show: $text");
+            }
+        }
+        foreach ($page->instance()->contents() as $item) {
+            if (! in_array($item['part'], $parts, true)) {
+                throw new RuntimeException('a section outside the parts: '.json_encode($item));
+            }
+        }
+
+        // TK-B29: backups off is not "full", and the update makes one extra backup anyway; the limit stays.
+        auth()->setUser($owner);
+        if (BackupRoom::state($server) !== 'off' || ! BackupRoom::canMake($server)) {
+            throw new RuntimeException('a server with backup limit 0 cannot make its update backup');
+        }
+        $message = BackupRoom::message($server);
+        if (! str_contains($message, 'backup limit is 0') || ! str_contains($message, 'one extra backup') || str_contains($message, 'Delete an old backup')) {
+            throw new RuntimeException('the message for backups off: '.$message);
+        }
+        $ownerHtml = Livewire::actingAs($owner)->test(ServerSettings::class)->html();
+        if (! str_contains($ownerHtml, 'data-backup-room="extra"') || str_contains($ownerHtml, 'Allow 1 backup')) {
+            throw new RuntimeException('Change software does not say the backup is an extra one');
+        }
+        // Pelican checks the limit on the server it gets: that copy has room, the server keeps its own limit.
+        $where = Schema::hasColumn('backups', 'backup_host_id') ? ['backup_host_id' => (int) DB::table('backup_hosts')->value('id')] : ['disk' => 'wings'];
+        $seen = [];
+        $initiate = Mockery::mock(InitiateBackupService::class);
+        $initiate->shouldReceive('handle')->andReturnUsing(function (Server $given, ?string $name = null) use (&$seen, $where) {
+            $used = BackupRoom::used($given);
+            if (! $given->backup_limit || $used >= $given->backup_limit) {
+                throw new TooManyBackupsException((int) $given->backup_limit);
+            }
+            $seen[] = (int) $given->backup_limit;
+
+            return $given->backups()->forceCreate(['server_id' => $given->id, 'uuid' => (string) Str::uuid(), 'name' => (string) $name, ...$where, 'ignored_files' => [], 'is_successful' => true, 'completed_at' => now(), 'bytes' => 1]);
+        });
+        app()->instance(InitiateBackupService::class, $initiate);
+        BackupRoom::make($server, 'smoke extra');
+        if ($seen !== [1] || (int) $server->fresh()->backup_limit !== 0 || (int) $server->backup_limit !== 0) {
+            throw new RuntimeException('the extra backup changed the limit: '.json_encode([$seen, $server->fresh()->backup_limit]));
+        }
+        // Never more than one above the limit: then the message says to delete an old one, and nothing is made.
+        if (BackupRoom::canMake($server) || ! str_contains(BackupRoom::message($server), 'Delete an old backup')) {
+            throw new RuntimeException('a second extra backup is allowed: '.BackupRoom::message($server));
+        }
+        try {
+            BackupRoom::make($server, 'smoke second extra');
+            throw new LogicException('a second extra backup was made');
+        } catch (TooManyBackupsException) {
+        }
+        // Full (as Jeroen's server: 3 of 3): told as full with the numbers, and the extra one is made with limit 3 kept.
+        $server->backups()->delete();
+        $server->forceFill(['backup_limit' => 3])->save();
+        foreach ([1, 2, 3] as $n) {
+            $server->backups()->forceCreate(['server_id' => $server->id, 'uuid' => (string) Str::uuid(), 'name' => "smoke $n", ...$where, 'ignored_files' => [], 'is_successful' => true, 'completed_at' => now(), 'bytes' => 1]);
+        }
+        if (BackupRoom::state($server) !== 'full' || ! str_contains(BackupRoom::message($server), '(3 of 3)') || ! str_contains(BackupRoom::message($server), 'limit stays 3')) {
+            throw new RuntimeException('a full server: '.BackupRoom::message($server));
+        }
+        BackupRoom::make($server, 'smoke extra');
+        if (BackupRoom::used($server) !== 4 || (int) $server->fresh()->backup_limit !== 3) {
+            throw new RuntimeException('no extra backup on a full server, or its limit changed');
+        }
+    } finally {
+        app()->forgetInstance(InitiateBackupService::class);
+        auth()->setUser($admin);
+        Filament::setTenant(null);
+        $server->backups()->delete();
+        $server->delete();
+        $owner->delete();
+        $paper->delete();
+    }
+});
 // Every step must have run: a step that never ran is a failure too.
-$expected = 44;
+$expected = 45;
 if ($passed !== $expected) {
     echo "FAIL $passed of $expected steps passed\n";
     exit(1);

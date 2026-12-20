@@ -5,6 +5,13 @@ declare(strict_types=1);
 return [
     'title' => 'Software serveru',
     'now' => 'Nyní: :software',
+    'change' => 'Změnit software',
+    'change_help' => 'Jiný software, jiná verze Minecraftu nebo jiný modpack.',
+    'steps' => [
+        'choose' => 'Vybrat',
+        'backup' => 'Záloha',
+        'confirm' => 'Potvrdit',
+    ],
     'types' => [
         'vanilla' => 'Vanilla',
         'plugins' => 'Pluginy',
@@ -36,10 +43,10 @@ return [
     ],
     'backup_name' => 'Software serveru',
     'backup' => [
+        'ok' => 'Existuje úspěšná záloha z posledních 30 minut.',
         'create' => 'Vytvořit zálohu',
         'running' => 'Vytváří se záloha. Instalovat můžete, až bude hotová.',
         'started' => 'Záloha spuštěna. Může to trvat pár minut.',
         'failed' => 'Zálohu se nepodařilo spustit.',
-        'no_room' => 'Server nemá místo na další zálohu. Nejdřív smažte starou.',
     ],
 ];

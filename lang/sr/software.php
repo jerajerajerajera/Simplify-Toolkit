@@ -5,6 +5,13 @@ declare(strict_types=1);
 return [
     'title' => 'Софтвер сервера',
     'now' => 'Сада: :software',
+    'change' => 'Промени софтвер',
+    'change_help' => 'Други софтвер, друга верзија Minecrafta или други модпак.',
+    'steps' => [
+        'choose' => 'Избор',
+        'backup' => 'Резервна копија',
+        'confirm' => 'Потврда',
+    ],
     'types' => [
         'vanilla' => 'Vanilla',
         'plugins' => 'Плагинови',
@@ -36,10 +43,10 @@ return [
     ],
     'backup_name' => 'Софтвер сервера',
     'backup' => [
+        'ok' => 'Постоји успешна резервна копија из последњих 30 минута.',
         'create' => 'Napravi rezervnu kopiju',
         'running' => 'Pravi se rezervna kopija. Možeš da instaliraš kad bude gotova.',
         'started' => 'Rezervna kopija je pokrenuta. Može potrajati nekoliko minuta.',
         'failed' => 'Rezervna kopija nije mogla da počne.',
-        'no_room' => 'Server nema mesta za još jednu kopiju. Prvo obriši staru.',
     ],
 ];

@@ -3,24 +3,39 @@
         <style>@include('simplify-toolkit::assets.pages-css')</style>
     @endonce
     {{-- data-simplify-unsaved: Simplify shows "Changes made" with Discard and Save, and asks before leaving (ADDONS.md, "Unsaved changes"). --}}
-    {{-- The list of sections follows the scrolling and jumps to a section; an address with #settings-… opens there. --}}
-    <form wire:submit="save" data-simplify-unsaved="data" class="tk-settings" x-data="{
-        open: 'settings-server',
+    {{-- Five parts (General, Game, Software, Resources, Advanced), one shown at a time; the list beside them switches.
+         An address with #part-… or #settings-… opens that part, and a field with an error opens its part. --}}
+    <form wire:submit="save" data-simplify-unsaved="data" class="tk-settings" data-part="{{ $this->parts()[0]['id'] ?? 'general' }}" x-bind:data-part="part" x-data="{
+        part: @js($this->parts()[0]['id'] ?? 'general'),
         init() {
-            const watch = new IntersectionObserver((seen) => {
-                const first = seen.filter((entry) => entry.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
-                if (first) this.open = first.target.dataset.tkSection;
-            }, { rootMargin: '0px 0px -60% 0px' });
-            this.$root.querySelectorAll('.tk-settings-body [data-tk-section]').forEach((section) => watch.observe(section));
-            const hash = () => location.hash.startsWith('#settings-') && this.$nextTick(() => this.go(location.hash.slice(1)));
+            const hash = () => {
+                if (location.hash.startsWith('#part-')) this.show(location.hash.slice(6));
+                else if (location.hash.startsWith('#settings-')) this.$nextTick(() => this.go(location.hash.slice(1)));
+            };
             hash();
             window.addEventListener('hashchange', hash);
+            // After Save: a field with an error in another part opens that part (the error is never out of sight).
+            Livewire.hook('commit', ({ component, succeed }) => {
+                if (component.id === $wire.$id) succeed(() => this.$nextTick(() => this.toError()));
+            });
+        },
+        show(part) {
+            if (!document.querySelector(`.tk-settings-body [data-tk-part='${CSS.escape(part)}']`)) return;
+            this.part = part;
+            history.replaceState(null, '', `#part-${part}`);
+            document.querySelector('.tk-settings')?.scrollIntoView({ block: 'nearest' });
         },
         go(id) {
-            this.open = id;
-            // TK-B27: by data-tk-section, because Filament's own id wins over ours on a section, and in the whole page,
-            // because $root here is the nearest x-data: a Filament section around the list, not this form.
-            document.querySelector(`.tk-settings [data-tk-section='${CSS.escape(id)}']`)?.scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+            // TK-B27: by data-tk-section, because Filament's own id wins over ours on a section.
+            const section = document.querySelector(`.tk-settings [data-tk-section='${CSS.escape(id)}']`);
+            if (!section) return;
+            this.part = section.dataset.tkPart || this.part;
+            this.$nextTick(() => section.scrollIntoView({ block: 'start' }));
+        },
+        toError() {
+            const errors = [...document.querySelectorAll('.tk-settings-body [data-validation-error]')];
+            const parts = errors.map((error) => error.closest('[data-tk-part]')?.dataset.tkPart).filter(Boolean);
+            if (parts.length && !parts.includes(this.part)) this.part = parts[0];
         },
     }">
         {{ $this->form }}

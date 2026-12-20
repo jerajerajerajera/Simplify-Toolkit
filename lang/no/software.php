@@ -5,6 +5,13 @@ declare(strict_types=1);
 return [
     'title' => 'Serverprogramvare',
     'now' => 'Nå: :software',
+    'change' => 'Bytt programvare',
+    'change_help' => 'Annen programvare, en annen Minecraft-versjon eller en annen modpakke.',
+    'steps' => [
+        'choose' => 'Velg',
+        'backup' => 'Sikkerhetskopi',
+        'confirm' => 'Bekreft',
+    ],
     'types' => [
         'vanilla' => 'Vanilla',
         'plugins' => 'Plugins',
@@ -36,10 +43,10 @@ return [
     ],
     'backup_name' => 'Serverprogramvare',
     'backup' => [
+        'ok' => 'Det finnes en vellykket sikkerhetskopi fra de siste 30 minuttene.',
         'create' => 'Ta sikkerhetskopi',
         'running' => 'En sikkerhetskopi lages. Du kan installere når den er ferdig.',
         'started' => 'Sikkerhetskopi startet. Det kan ta noen minutter.',
         'failed' => 'Sikkerhetskopien kunne ikke starte.',
-        'no_room' => 'Serveren har ikke plass til flere sikkerhetskopier. Slett en gammel først.',
     ],
 ];

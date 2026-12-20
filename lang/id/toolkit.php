@@ -6,6 +6,13 @@ return [
     ],
     'settings_page' => [
         'sections' => 'Bagian',
+        'parts' => [
+            'general' => 'Umum',
+            'game' => 'Game',
+            'software' => 'Perangkat lunak',
+            'resources' => 'Sumber daya',
+            'advanced' => 'Lanjutan',
+        ],
         'copy_id' => 'Salin ID server',
         'id_copied' => 'ID server disalin',
         'more' => 'Lainnya',
