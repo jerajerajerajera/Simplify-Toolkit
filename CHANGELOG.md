@@ -2,8 +2,9 @@
 
 ## Unreleased
 
-### Fixed
+## 2.0.0-rc.9
 
+### Fixed
 - Update pack on an FTB (NeoForge) pack: the server did not start after the update ("Unable to access jarfile
   start-server.jar"), while the bell said it was updated. The egg's install script left the old NeoForge next to the
   new one and then could not link `unix_args.txt`. The old loader files now go before the pack is installed again, and
@@ -14,7 +15,6 @@
   one backup goes above it. The button reads **Backup and update to …** (TK-B29).
 
 ### Changed
-
 - **Settings** of a server is simpler: five parts (General, Game, Software, Resources, Advanced) instead of seven
   sections on one long page, and one part is shown at a time. SFTP details are folded away under General. Software
   has Update pack and **Change software** together; Change software opens in three steps (Choose, Backup, Confirm).
@@ -22,7 +22,6 @@
   can place a section with `data-tk-part` (README).
 
 ### Added
-
 - **Server software** on the Settings page of a Minecraft server, also without Simplify Server Maker: switch to other
   software, another Minecraft version or a modpack. Only software that is on the panel (its eggs) is offered. It needs
   the server stopped, a successful backup from the last 30 minutes and the server's name typed; where the backup is
