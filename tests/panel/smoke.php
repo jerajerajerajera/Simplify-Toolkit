@@ -3,6 +3,7 @@
 // Loads Simplify Toolkit inside a real Pelican panel. Run from the panel folder after
 // `php artisan p:plugin:install simplify-toolkit`: php plugins/simplify-toolkit/tests/panel/smoke.php
 use App\Enums\ContainerStatus;
+use App\Exceptions\Service\Backup\TooManyBackupsException;
 use App\Facades\Activity;
 use App\Filament\Server\Pages\Console;
 use App\Models\Allocation;
@@ -14,6 +15,7 @@ use App\Models\Server;
 use App\Models\ServerVariable;
 use App\Models\User;
 use App\Repositories\Daemon\DaemonFileRepository;
+use App\Services\Backups\InitiateBackupService;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Section;
@@ -1496,7 +1498,7 @@ step('Server software: other software from the eggs on the panel, after the name
         $vanilla->delete();
     }
 });
-step('Settings in five parts, one at a time; without room for a backup the page says why, and an administrator can allow one (TK-B29)', function () use ($admin) {
+step('Settings in five parts, one at a time; with backups full or off the update makes one extra backup and the limit stays (TK-B29)', function () use ($admin) {
     $images = ['Java 21' => 'ghcr.io/parkervcp/yolks:java_21'];
     $paper = Egg::factory()->create(['name' => 'Smoke Paper Parts', 'features' => ['eula'], 'docker_images' => $images]);
     $owner = User::factory()->create();
@@ -1524,45 +1526,62 @@ step('Settings in five parts, one at a time; without room for a backup the page 
             }
         }
 
-        // TK-B29: backups off is not "full", and the owner is told to ask an administrator.
+        // TK-B29: backups off is not "full", and the update makes one extra backup anyway; the limit stays.
         auth()->setUser($owner);
-        if (BackupRoom::state($server) !== 'off' || PackUpdate::backupRoom($server)) {
-            throw new RuntimeException('a server with backup limit 0 has room for a backup');
+        if (BackupRoom::state($server) !== 'off' || ! BackupRoom::canMake($server)) {
+            throw new RuntimeException('a server with backup limit 0 cannot make its update backup');
         }
         $message = BackupRoom::message($server);
-        if (! str_contains($message, 'backup limit is 0') || ! str_contains($message, 'Ask an administrator') || str_contains($message, 'Delete an old backup')) {
+        if (! str_contains($message, 'backup limit is 0') || ! str_contains($message, 'one extra backup') || str_contains($message, 'Delete an old backup')) {
             throw new RuntimeException('the message for backups off: '.$message);
         }
         $ownerHtml = Livewire::actingAs($owner)->test(ServerSettings::class)->html();
-        if (! str_contains($ownerHtml, 'data-backup-room="off"') || str_contains($ownerHtml, 'Allow 1 backup')) {
-            throw new RuntimeException('the owner does not see why, or sees the administrator\'s button');
+        if (! str_contains($ownerHtml, 'data-backup-room="extra"') || str_contains($ownerHtml, 'Allow 1 backup')) {
+            throw new RuntimeException('Change software does not say the backup is an extra one');
         }
-        Livewire::actingAs($owner)->test(ServerSettings::class)->call('allowBackup')->assertForbidden();
-        if ((int) $server->fresh()->backup_limit !== 0) {
-            throw new RuntimeException('the owner raised the backup limit');
-        }
-        // An administrator sees the button, and it allows exactly one backup.
-        auth()->setUser($admin);
-        $adminHtml = Livewire::actingAs($admin)->test(ServerSettings::class)->html();
-        if (! str_contains($adminHtml, 'Allow 1 backup and make it')) {
-            throw new RuntimeException('the administrator has no button to allow a backup');
-        }
-        Livewire::actingAs($admin)->test(ServerSettings::class)->call('allowBackup')->assertHasNoErrors();
-        $server->refresh();
-        if ((int) $server->backup_limit !== 1 || BackupRoom::state($server) !== 'ok') {
-            throw new RuntimeException('allowing a backup gave limit '.$server->backup_limit);
-        }
-        // Full is told as full, with the numbers; an administrator can allow one more.
+        // Pelican checks the limit on the server it gets: that copy has room, the server keeps its own limit.
         $where = Schema::hasColumn('backups', 'backup_host_id') ? ['backup_host_id' => (int) DB::table('backup_hosts')->value('id')] : ['disk' => 'wings'];
-        $server->backups()->forceCreate(['server_id' => $server->id, 'uuid' => (string) Str::uuid(), 'name' => 'smoke', ...$where, 'ignored_files' => [], 'is_successful' => true, 'completed_at' => now(), 'bytes' => 1]);
-        if (BackupRoom::state($server) !== 'full' || ! str_contains(BackupRoom::message($server), '(1 of 1)')) {
-            throw new RuntimeException('a full server: '.BackupRoom::state($server).' '.BackupRoom::message($server));
+        $seen = [];
+        $initiate = Mockery::mock(InitiateBackupService::class);
+        $initiate->shouldReceive('handle')->andReturnUsing(function (Server $given, ?string $name = null) use (&$seen, $where) {
+            $used = BackupRoom::used($given);
+            if (! $given->backup_limit || $used >= $given->backup_limit) {
+                throw new TooManyBackupsException((int) $given->backup_limit);
+            }
+            $seen[] = (int) $given->backup_limit;
+
+            return $given->backups()->forceCreate(['server_id' => $given->id, 'uuid' => (string) Str::uuid(), 'name' => (string) $name, ...$where, 'ignored_files' => [], 'is_successful' => true, 'completed_at' => now(), 'bytes' => 1]);
+        });
+        app()->instance(InitiateBackupService::class, $initiate);
+        BackupRoom::make($server, 'smoke extra');
+        if ($seen !== [1] || (int) $server->fresh()->backup_limit !== 0 || (int) $server->backup_limit !== 0) {
+            throw new RuntimeException('the extra backup changed the limit: '.json_encode([$seen, $server->fresh()->backup_limit]));
         }
-        BackupRoom::allowOne($server);
-        if ((int) $server->fresh()->backup_limit !== 2) {
-            throw new RuntimeException('one more backup was not allowed');
+        // Never more than one above the limit: then the message says to delete an old one, and nothing is made.
+        if (BackupRoom::canMake($server) || ! str_contains(BackupRoom::message($server), 'Delete an old backup')) {
+            throw new RuntimeException('a second extra backup is allowed: '.BackupRoom::message($server));
+        }
+        try {
+            BackupRoom::make($server, 'smoke second extra');
+            throw new LogicException('a second extra backup was made');
+        } catch (TooManyBackupsException) {
+        }
+        // Full (as Jeroen's server: 3 of 3): told as full with the numbers, and the extra one is made with limit 3 kept.
+        $server->backups()->delete();
+        $server->forceFill(['backup_limit' => 3])->save();
+        foreach ([1, 2, 3] as $n) {
+            $server->backups()->forceCreate(['server_id' => $server->id, 'uuid' => (string) Str::uuid(), 'name' => "smoke $n", ...$where, 'ignored_files' => [], 'is_successful' => true, 'completed_at' => now(), 'bytes' => 1]);
+        }
+        if (BackupRoom::state($server) !== 'full' || ! str_contains(BackupRoom::message($server), '(3 of 3)') || ! str_contains(BackupRoom::message($server), 'limit stays 3')) {
+            throw new RuntimeException('a full server: '.BackupRoom::message($server));
+        }
+        BackupRoom::make($server, 'smoke extra');
+        if (BackupRoom::used($server) !== 4 || (int) $server->fresh()->backup_limit !== 3) {
+            throw new RuntimeException('no extra backup on a full server, or its limit changed');
         }
     } finally {
+        app()->forgetInstance(InitiateBackupService::class);
+        auth()->setUser($admin);
         Filament::setTenant(null);
         $server->backups()->delete();
         $server->delete();

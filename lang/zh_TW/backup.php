@@ -1,17 +1,11 @@
 <?php
 
 return [
-    'off' => [
-        'message' => '此伺服器的備份已關閉（備份上限為 0），因此無法建立備份。',
-        'other' => '請管理員為此伺服器開啟備份。',
-    ],
-    'full' => [
-        'message' => '此伺服器的備份已滿（:used / :limit）。',
-        'other' => '請在「備份」中刪除舊備份，或請管理員提高上限。',
-    ],
-    'allow' => '允許 1 個備份',
-    'allow_more' => '再允許 1 個備份',
-    'allow_make' => '允許 1 個備份並建立',
-    'allow_more_make' => '再允許 1 個備份並建立',
-    'allowed' => '此伺服器現在可以保留 :limit 個備份。',
+    'off' => '此伺服器的備份已關閉（備份上限為 0）。',
+    'full' => '此伺服器的備份已滿（:used / :limit）。',
+    'over' => '此伺服器已有一個超出上限的備份（:used / :limit）。請先在「備份」中刪除舊備份。',
+    'extra_update' => '更新仍會額外建立一個備份；上限維持 :limit。',
+    'extra_software' => '建立備份仍會額外建立一個備份；上限維持 :limit。',
+    'backup_update_to' => '備份並更新到 :version',
+    'backup_update' => '備份並更新',
 ];

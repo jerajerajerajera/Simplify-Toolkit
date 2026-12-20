@@ -1,17 +1,11 @@
 <?php
 
 return [
-    'off' => [
-        'message' => 'Backups sind für diesen Server aus (sein Backup-Limit ist 0), daher kann kein Backup erstellt werden.',
-        'other' => 'Bitte einen Administrator, Backups für diesen Server einzuschalten.',
-    ],
-    'full' => [
-        'message' => 'Die Backups dieses Servers sind voll (:used von :limit).',
-        'other' => 'Lösche ein altes Backup unter Backups oder bitte einen Administrator um mehr.',
-    ],
-    'allow' => '1 Backup erlauben',
-    'allow_more' => '1 weiteres Backup erlauben',
-    'allow_make' => '1 Backup erlauben und erstellen',
-    'allow_more_make' => '1 weiteres Backup erlauben und erstellen',
-    'allowed' => 'Dieser Server darf jetzt :limit Backups behalten.',
+    'off' => 'Backups sind für diesen Server aus (sein Backup-Limit ist 0).',
+    'full' => 'Die Backups dieses Servers sind voll (:used von :limit).',
+    'over' => 'Dieser Server hat schon ein Backup über seinem Limit (:used von :limit). Lösche zuerst ein altes Backup unter Backups.',
+    'extra_update' => 'Das Update erstellt trotzdem ein zusätzliches Backup; das Limit bleibt :limit.',
+    'extra_software' => 'Backup erstellen macht trotzdem ein zusätzliches Backup; das Limit bleibt :limit.',
+    'backup_update_to' => 'Backup und Update auf :version',
+    'backup_update' => 'Backup und Update',
 ];

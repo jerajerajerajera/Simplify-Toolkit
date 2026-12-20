@@ -4,11 +4,15 @@ declare(strict_types=1);
 
 namespace Simplify\Toolkit\Services;
 
+use App\Exceptions\Service\Backup\TooManyBackupsException;
+use App\Models\Backup;
 use App\Models\Server;
+use App\Services\Backups\InitiateBackupService;
 
 /**
- * Whether a server can make one more backup, and why not (TK-B29). A server moved from Pterodactyl often has a backup
- * limit of 0: backups are off there, which is not the same as "full", and only an administrator can change it.
+ * Room for the backup that Update pack and Change software need (TK-B29). A server whose backups are full, or off (a
+ * backup limit of 0, often on a server moved from Pterodactyl), still gets that one backup: one extra, above its
+ * limit. The limit itself never changes, and never more than one backup above it.
  */
 final class BackupRoom
 {
@@ -29,34 +33,44 @@ final class BackupRoom
         return $server->backups()->where(fn ($query) => $query->whereNull('completed_at')->orWhere('is_successful', true))->count();
     }
 
-    /** Whether the person may raise a server's backup limit: an administrator of the panel. */
-    public static function canAllow(): bool
+    /** Whether the backup can be made: within the limit, or as the one extra above it. */
+    public static function canMake(Server $server): bool
     {
-        return (bool) user()?->isRootAdmin();
+        return self::used($server) <= max(0, (int) $server->backup_limit);
     }
 
     /**
-     * Why no backup can be made, for a message: with what to do when the person cannot raise the limit (an
-     * administrator gets a button instead). Empty when there is room.
+     * Makes the backup, as the one extra when the limit is reached. Pelican checks the limit on the model it gets, so
+     * only that copy has one more for this call; the server's own limit stays as it is.
+     *
+     * @throws TooManyBackupsException when the server has its extra backup already
      */
-    public static function message(Server $server): string
+    public static function make(Server $server, string $name): Backup
+    {
+        if (! self::canMake($server)) {
+            throw new TooManyBackupsException((int) $server->backup_limit);
+        }
+        $copy = clone $server;
+        $copy->backup_limit = max((int) $server->backup_limit, self::used($server) + 1);
+
+        return app(InitiateBackupService::class)->handle($copy, $name);
+    }
+
+    /**
+     * Why the backup is an extra one, or why none can be made; empty when there is room. $for is update (Update pack)
+     * or software (Change software).
+     */
+    public static function message(Server $server, string $for = 'update'): string
     {
         $state = self::state($server);
         if ($state === 'ok') {
             return '';
         }
-        $text = __("simplify-toolkit::backup.$state.message", ['used' => self::used($server), 'limit' => (int) $server->backup_limit]);
-
-        return self::canAllow() ? $text : $text.' '.__("simplify-toolkit::backup.$state.other");
-    }
-
-    /** Raises the limit so one more backup fits; nothing when it fits already. Only for those who canAllow(). */
-    public static function allowOne(Server $server): void
-    {
-        abort_unless(self::canAllow(), 403);
-        $used = self::used($server);
-        if ((int) $server->backup_limit <= $used) {
-            $server->forceFill(['backup_limit' => $used + 1])->save();
+        $replace = ['used' => self::used($server), 'limit' => (int) $server->backup_limit];
+        if (! self::canMake($server)) {
+            return __('simplify-toolkit::backup.over', $replace);
         }
+
+        return __("simplify-toolkit::backup.$state", $replace).' '.__("simplify-toolkit::backup.extra_$for", $replace);
     }
 }

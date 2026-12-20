@@ -1,17 +1,11 @@
 <?php
 
 return [
-    'off' => [
-        'message' => 'Backups are off for this server (its backup limit is 0), so no backup can be made.',
-        'other' => 'Ask an administrator to turn on backups for this server.',
-    ],
-    'full' => [
-        'message' => 'The backups of this server are full (:used of :limit).',
-        'other' => 'Delete an old backup under Backups, or ask an administrator for more.',
-    ],
-    'allow' => 'Allow 1 backup',
-    'allow_more' => 'Allow 1 more backup',
-    'allow_make' => 'Allow 1 backup and make it',
-    'allow_more_make' => 'Allow 1 more backup and make it',
-    'allowed' => 'This server may now keep :limit backups.',
+    'off' => 'Backups are off for this server (its backup limit is 0).',
+    'full' => 'The backups of this server are full (:used of :limit).',
+    'over' => 'This server already has one backup above its limit (:used of :limit). Delete an old backup under Backups first.',
+    'extra_update' => 'The update makes one extra backup anyway; the limit stays :limit.',
+    'extra_software' => 'Create backup makes one extra backup anyway; the limit stays :limit.',
+    'backup_update_to' => 'Backup and update to :version',
+    'backup_update' => 'Backup and update',
 ];

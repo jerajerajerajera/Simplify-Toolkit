@@ -1,18 +1,12 @@
-{{-- No room for a backup (TK-B29): why (backups off, or full), and for an administrator the button that allows one more.
-     $server, $click (the button's wire:click) and $make (the button makes the backup too). --}}
+{{-- The backup is the one extra above the server's limit (backups full or off), or none can be made (TK-B29).
+     $server and $for (update or software). --}}
 @php
     $room = \Simplify\Toolkit\Services\BackupRoom::state($server);
-    $admin = \Simplify\Toolkit\Services\BackupRoom::canAllow();
-    $label = 'simplify-toolkit::backup.'.($room === 'off' ? 'allow' : 'allow_more').($make ? '_make' : '');
+    $extra = \Simplify\Toolkit\Services\BackupRoom::canMake($server);
 @endphp
 @if ($room !== 'ok')
-    <div class="tk-backup-needed" data-backup-room="{{ $room }}">
-        <x-filament::icon icon="tabler-database-off" class="tk-backup-needed-icon" />
-        <span>{{ \Simplify\Toolkit\Services\BackupRoom::message($server) }}</span>
-        @if ($admin)
-            <x-filament::button color="gray" icon="tabler-database-plus" wire:click="{{ $click }}" wire:loading.attr="disabled">
-                {{ __($label) }}
-            </x-filament::button>
-        @endif
+    <div class="tk-backup-needed" data-backup-room="{{ $extra ? 'extra' : 'over' }}">
+        <x-filament::icon :icon="$extra ? 'tabler-database-plus' : 'tabler-database-off'" class="tk-backup-needed-icon" />
+        <span>{{ \Simplify\Toolkit\Services\BackupRoom::message($server, $for) }}</span>
     </div>
 @endif

@@ -1,17 +1,11 @@
 <?php
 
 return [
-    'off' => [
-        'message' => 'Copiile de rezervă sunt oprite pentru acest server (limita este 0), deci nu se poate face nicio copie.',
-        'other' => 'Cere unui administrator să pornească copiile de rezervă pentru acest server.',
-    ],
-    'full' => [
-        'message' => 'Copiile de rezervă ale acestui server sunt pline (:used din :limit).',
-        'other' => 'Șterge o copie veche din Copii de rezervă sau cere mai multe unui administrator.',
-    ],
-    'allow' => 'Permite 1 copie',
-    'allow_more' => 'Permite încă 1 copie',
-    'allow_make' => 'Permite 1 copie și creeaz-o',
-    'allow_more_make' => 'Permite încă 1 copie și creeaz-o',
-    'allowed' => 'Acest server poate păstra acum :limit copii de rezervă.',
+    'off' => 'Copiile de rezervă sunt oprite pentru acest server (limita este 0).',
+    'full' => 'Copiile de rezervă ale acestui server sunt pline (:used din :limit).',
+    'over' => 'Acest server are deja o copie peste limită (:used din :limit). Șterge mai întâi o copie veche din Copii de rezervă.',
+    'extra_update' => 'Actualizarea face totuși o copie în plus; limita rămâne :limit.',
+    'extra_software' => 'Creează copie face totuși una în plus; limita rămâne :limit.',
+    'backup_update_to' => 'Copie și actualizare la :version',
+    'backup_update' => 'Copie și actualizare',
 ];

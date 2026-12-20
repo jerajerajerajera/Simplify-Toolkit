@@ -7,7 +7,6 @@ namespace Simplify\Toolkit\Filament\Components;
 use App\Enums\SubuserPermission;
 use App\Exceptions\Service\Backup\TooManyBackupsException;
 use App\Models\Server;
-use App\Services\Backups\InitiateBackupService;
 use Closure;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Select;
@@ -204,19 +203,11 @@ final class SoftwareSection
                 ->viewData(fn (): array => ['state' => ServerSoftware::backupState($server), 'server' => $server])
                 ->disabled(fn () => ServerSoftware::backupState($server) === 'running')
                 ->action(function () use ($server, $t): void {
-                    // TK-B29: an administrator's "Allow 1 backup and make it" raises the limit first.
-                    if (BackupRoom::state($server) !== 'ok') {
-                        if (! BackupRoom::canAllow()) {
-                            Notification::make()->warning()->title(BackupRoom::message($server))->send();
-
-                            return;
-                        }
-                        BackupRoom::allowOne($server);
-                    }
                     try {
-                        app(InitiateBackupService::class)->handle($server, $t('backup_name'));
+                        // TK-B29: full or off, this is the one extra backup; the limit stays.
+                        BackupRoom::make($server, $t('backup_name'));
                     } catch (TooManyBackupsException) {
-                        Notification::make()->warning()->title(BackupRoom::message($server->refresh()))->send();
+                        Notification::make()->warning()->title(BackupRoom::message($server->refresh(), 'software'))->send();
 
                         return;
                     } catch (Throwable $exception) {

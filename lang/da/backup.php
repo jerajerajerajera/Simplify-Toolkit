@@ -1,17 +1,11 @@
 <?php
 
 return [
-    'off' => [
-        'message' => 'Backups er slået fra for denne server (backupgrænsen er 0), så der kan ikke laves en backup.',
-        'other' => 'Bed en administrator om at slå backups til for denne server.',
-    ],
-    'full' => [
-        'message' => 'Denne servers backups er fulde (:used af :limit).',
-        'other' => 'Slet en gammel backup under Backups, eller bed en administrator om flere.',
-    ],
-    'allow' => 'Tillad 1 backup',
-    'allow_more' => 'Tillad 1 backup mere',
-    'allow_make' => 'Tillad 1 backup og lav den',
-    'allow_more_make' => 'Tillad 1 backup mere og lav den',
-    'allowed' => 'Denne server må nu gemme :limit backups.',
+    'off' => 'Backups er slået fra for denne server (backupgrænsen er 0).',
+    'full' => 'Denne servers backups er fulde (:used af :limit).',
+    'over' => 'Denne server har allerede én backup over grænsen (:used af :limit). Slet først en gammel backup under Backups.',
+    'extra_update' => 'Opdateringen laver alligevel én ekstra backup; grænsen forbliver :limit.',
+    'extra_software' => 'Opret backup laver alligevel én ekstra backup; grænsen forbliver :limit.',
+    'backup_update_to' => 'Backup og opdater til :version',
+    'backup_update' => 'Backup og opdater',
 ];

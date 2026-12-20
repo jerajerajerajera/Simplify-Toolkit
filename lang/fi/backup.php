@@ -1,17 +1,11 @@
 <?php
 
 return [
-    'off' => [
-        'message' => 'Varmuuskopiot ovat pois päältä tällä palvelimella (raja on 0), joten varmuuskopiota ei voi tehdä.',
-        'other' => 'Pyydä ylläpitäjää ottamaan varmuuskopiot käyttöön tällä palvelimella.',
-    ],
-    'full' => [
-        'message' => 'Tämän palvelimen varmuuskopiot ovat täynnä (:used / :limit).',
-        'other' => 'Poista vanha varmuuskopio kohdasta Varmuuskopiot tai pyydä ylläpitäjältä lisää.',
-    ],
-    'allow' => 'Salli 1 varmuuskopio',
-    'allow_more' => 'Salli 1 varmuuskopio lisää',
-    'allow_make' => 'Salli 1 varmuuskopio ja tee se',
-    'allow_more_make' => 'Salli 1 varmuuskopio lisää ja tee se',
-    'allowed' => 'Tämä palvelin voi nyt säilyttää :limit varmuuskopiota.',
+    'off' => 'Varmuuskopiot ovat pois päältä tällä palvelimella (raja on 0).',
+    'full' => 'Tämän palvelimen varmuuskopiot ovat täynnä (:used / :limit).',
+    'over' => 'Tällä palvelimella on jo yksi varmuuskopio rajan yli (:used / :limit). Poista ensin vanha kohdasta Varmuuskopiot.',
+    'extra_update' => 'Päivitys tekee silti yhden ylimääräisen varmuuskopion; raja pysyy :limit.',
+    'extra_software' => 'Luo varmuuskopio tekee silti yhden ylimääräisen; raja pysyy :limit.',
+    'backup_update_to' => 'Varmuuskopioi ja päivitä versioon :version',
+    'backup_update' => 'Varmuuskopioi ja päivitä',
 ];

@@ -8,10 +8,10 @@
   start-server.jar"), while the bell said it was updated. The egg's install script left the old NeoForge next to the
   new one and then could not link `unix_args.txt`. The old loader files now go before the pack is installed again, and
   an installation that leaves no start file is reported in the bell instead of started (TK-B28).
-- A server whose backup limit is 0 (often one moved from Pterodactyl) could make no backup, and Update pack and Server
-  software said "no room, delete an old backup". The page now says that backups are off for this server, or that they
-  are full (with the numbers). A panel administrator gets **Allow 1 backup** right there; others are told to ask an
-  administrator (TK-B29).
+- Update pack and Change software could not make their backup when the server's backups were full (for example 3 of
+  3) or off (a backup limit of 0, often on a server moved from Pterodactyl), and said "delete an old backup". The
+  update now makes one extra backup above the limit, and says so; the limit itself stays as it is, and never more than
+  one backup goes above it. The button reads **Backup and update to …** (TK-B29).
 
 ### Changed
 

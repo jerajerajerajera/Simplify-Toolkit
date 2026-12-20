@@ -1,17 +1,11 @@
 <?php
 
 return [
-    'off' => [
-        'message' => 'Zálohy jsou pro tento server vypnuté (limit je 0), takže nelze vytvořit zálohu.',
-        'other' => 'Požádejte správce, aby pro tento server zapnul zálohy.',
-    ],
-    'full' => [
-        'message' => 'Zálohy tohoto serveru jsou plné (:used z :limit).',
-        'other' => 'Smažte starou zálohu v Zálohách, nebo požádejte správce o víc.',
-    ],
-    'allow' => 'Povolit 1 zálohu',
-    'allow_more' => 'Povolit 1 další zálohu',
-    'allow_make' => 'Povolit 1 zálohu a vytvořit ji',
-    'allow_more_make' => 'Povolit 1 další zálohu a vytvořit ji',
-    'allowed' => 'Tento server teď může uchovávat :limit záloh.',
+    'off' => 'Zálohy jsou pro tento server vypnuté (limit je 0).',
+    'full' => 'Zálohy tohoto serveru jsou plné (:used z :limit).',
+    'over' => 'Tento server už má jednu zálohu nad limitem (:used z :limit). Nejdřív smažte starou zálohu v Zálohách.',
+    'extra_update' => 'Aktualizace přesto vytvoří jednu zálohu navíc; limit zůstává :limit.',
+    'extra_software' => 'Vytvořit zálohu přesto vytvoří jednu navíc; limit zůstává :limit.',
+    'backup_update_to' => 'Zálohovat a aktualizovat na :version',
+    'backup_update' => 'Zálohovat a aktualizovat',
 ];

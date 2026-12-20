@@ -1,17 +1,11 @@
 <?php
 
 return [
-    'off' => [
-        'message' => 'Sao lưu đang tắt cho máy chủ này (giới hạn là 0), nên không thể tạo bản sao lưu.',
-        'other' => 'Hãy nhờ quản trị viên bật sao lưu cho máy chủ này.',
-    ],
-    'full' => [
-        'message' => 'Bản sao lưu của máy chủ này đã đầy (:used / :limit).',
-        'other' => 'Xóa một bản sao lưu cũ trong Sao lưu, hoặc nhờ quản trị viên cho thêm.',
-    ],
-    'allow' => 'Cho phép 1 bản sao lưu',
-    'allow_more' => 'Cho phép thêm 1 bản sao lưu',
-    'allow_make' => 'Cho phép 1 bản sao lưu và tạo nó',
-    'allow_more_make' => 'Cho phép thêm 1 bản sao lưu và tạo nó',
-    'allowed' => 'Máy chủ này giờ có thể giữ :limit bản sao lưu.',
+    'off' => 'Sao lưu đang tắt cho máy chủ này (giới hạn là 0).',
+    'full' => 'Bản sao lưu của máy chủ này đã đầy (:used / :limit).',
+    'over' => 'Máy chủ này đã có một bản sao lưu vượt giới hạn (:used / :limit). Hãy xóa một bản cũ trong Sao lưu trước.',
+    'extra_update' => 'Bản cập nhật vẫn tạo thêm một bản sao lưu; giới hạn vẫn là :limit.',
+    'extra_software' => 'Tạo bản sao lưu vẫn tạo thêm một bản; giới hạn vẫn là :limit.',
+    'backup_update_to' => 'Sao lưu và cập nhật lên :version',
+    'backup_update' => 'Sao lưu và cập nhật',
 ];

@@ -43,7 +43,6 @@ use Livewire\Attributes\On;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Simplify\Toolkit\Filament\Components\MotdEditor;
 use Simplify\Toolkit\Filament\Server\Actions\RestartActions;
-use Simplify\Toolkit\Services\BackupRoom;
 use Simplify\Toolkit\Services\GameSettings;
 use Simplify\Toolkit\Services\MinecraftFiles;
 use Simplify\Toolkit\Services\PackUpdate;
@@ -761,15 +760,6 @@ final class ServerSettings extends Page implements HasSchemas
         }
 
         return $ok;
-    }
-
-    /** TK-B29: an administrator allows one more backup, so Update pack can make its backup. */
-    public function allowBackup(): void
-    {
-        abort_unless(self::canAccess(), 403);
-        $server = $this->server();
-        BackupRoom::allowOne($server);
-        Notification::make()->success()->title(__('simplify-toolkit::backup.allowed', ['limit' => (int) $server->refresh()->backup_limit]))->send();
     }
 
     public function reinstall(): void

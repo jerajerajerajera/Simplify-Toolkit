@@ -1,17 +1,11 @@
 <?php
 
 return [
-    'off' => [
-        'message' => 'Sikkerhetskopier er slått av for denne serveren (grensen er 0), så ingen sikkerhetskopi kan lages.',
-        'other' => 'Be en administrator slå på sikkerhetskopier for denne serveren.',
-    ],
-    'full' => [
-        'message' => 'Sikkerhetskopiene til denne serveren er fulle (:used av :limit).',
-        'other' => 'Slett en gammel sikkerhetskopi under Sikkerhetskopier, eller be en administrator om flere.',
-    ],
-    'allow' => 'Tillat 1 sikkerhetskopi',
-    'allow_more' => 'Tillat 1 sikkerhetskopi til',
-    'allow_make' => 'Tillat 1 sikkerhetskopi og lag den',
-    'allow_more_make' => 'Tillat 1 sikkerhetskopi til og lag den',
-    'allowed' => 'Denne serveren kan nå beholde :limit sikkerhetskopier.',
+    'off' => 'Sikkerhetskopier er slått av for denne serveren (grensen er 0).',
+    'full' => 'Sikkerhetskopiene til denne serveren er fulle (:used av :limit).',
+    'over' => 'Denne serveren har allerede én sikkerhetskopi over grensen (:used av :limit). Slett først en gammel under Sikkerhetskopier.',
+    'extra_update' => 'Oppdateringen lager likevel én ekstra sikkerhetskopi; grensen forblir :limit.',
+    'extra_software' => 'Lag sikkerhetskopi lager likevel én ekstra; grensen forblir :limit.',
+    'backup_update_to' => 'Sikkerhetskopier og oppdater til :version',
+    'backup_update' => 'Sikkerhetskopier og oppdater',
 ];
