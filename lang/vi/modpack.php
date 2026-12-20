@@ -26,6 +26,7 @@ return [
         'backup' => 'Cập nhật :pack đã dừng: sao lưu thất bại. Không có gì thay đổi.',
         'install' => 'Cập nhật :pack thất bại khi cài đặt. Bản sao lưu nằm ở Backups.',
         'error' => 'Cập nhật :pack thất bại.',
+        'start_file' => 'Bản cập nhật :pack đã được cài, nhưng thiếu tệp để khởi động máy chủ nên máy chủ chưa được bật. Bản sao lưu của bạn nằm trong Backups.',
     ],
     'busy' => 'Máy chủ này đang có một bản cập nhật chạy.',
     'no_room' => 'Máy chủ không còn chỗ cho bản sao lưu khác. Hãy xoá một bản cũ trước.',

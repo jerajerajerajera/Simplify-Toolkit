@@ -26,6 +26,7 @@ return [
         'backup' => 'Actualización de :pack detenida: falló la copia de seguridad. No cambió nada.',
         'install' => 'La actualización de :pack falló durante la instalación. Tu copia está en Backups.',
         'error' => 'La actualización de :pack falló.',
+        'start_file' => 'La actualización de :pack está instalada, pero falta el archivo con el que arranca el servidor, así que no se inició. Tu copia de seguridad está en Copias de seguridad.',
     ],
     'busy' => 'Ya hay una actualización en curso para este servidor.',
     'no_room' => 'Este servidor no tiene espacio para otra copia de seguridad. Borra primero una antigua.',

@@ -390,6 +390,11 @@ final class ServerSoftware
             json_encode($old, JSON_THROW_ON_ERROR),
         );
         self::write($server, $startup);
+        // A pack installs its own loader; an old one next to it stops the start file from being linked (LoaderFiles).
+        $egg = Egg::query()->with('variables')->find($startup['egg_id']);
+        if ($egg !== null && self::typeOf((string) $egg->name, (array) ($egg->features ?? []), self::defaults($egg)) === 'modpack') {
+            LoaderFiles::clear($server);
+        }
         try {
             self::$reinstall !== null ? (self::$reinstall)($server->fresh()) : app(ReinstallServerService::class)->handle($server->fresh());
         } catch (Throwable $exception) {

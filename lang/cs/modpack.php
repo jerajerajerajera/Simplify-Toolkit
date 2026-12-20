@@ -26,6 +26,7 @@ return [
         'backup' => 'Aktualizace :pack zastavena: záloha selhala. Nic se nezměnilo.',
         'install' => 'Aktualizace :pack selhala při instalaci. Záloha je v Backups.',
         'error' => 'Aktualizace :pack selhala.',
+        'start_file' => 'Aktualizace :pack je nainstalována, ale chybí soubor, ze kterého server startuje, takže nebyl spuštěn. Vaše záloha je v Zálohách.',
     ],
     'busy' => 'Pro tento server už aktualizace běží.',
     'no_room' => 'Server nemá místo na další zálohu. Nejdřív smažte starou.',

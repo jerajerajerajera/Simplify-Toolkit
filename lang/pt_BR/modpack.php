@@ -26,6 +26,7 @@ return [
         'backup' => 'Atualização de :pack interrompida: o backup falhou. Nada mudou.',
         'install' => 'A atualização de :pack falhou na instalação. Seu backup está em Backups.',
         'error' => 'A atualização de :pack falhou.',
+        'start_file' => 'A atualização de :pack foi instalada, mas falta o arquivo com que o servidor inicia, então ele não foi iniciado. Seu backup está em Backups.',
     ],
     'busy' => 'Já existe uma atualização em andamento para este servidor.',
     'no_room' => 'Este servidor não tem espaço para outro backup. Exclua um backup antigo primeiro.',

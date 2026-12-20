@@ -26,6 +26,7 @@ return [
         'backup' => 'Actualizarea :pack oprită: copia de rezervă a eșuat. Nu s-a schimbat nimic.',
         'install' => 'Actualizarea :pack a eșuat la instalare. Copia ta este la Backups.',
         'error' => 'Actualizarea :pack a eșuat.',
+        'start_file' => 'Actualizarea :pack este instalată, dar lipsește fișierul cu care pornește serverul, așa că nu a fost pornit. Copia ta de rezervă este în Backups.',
     ],
     'busy' => 'Pentru acest server rulează deja o actualizare.',
     'no_room' => 'Serverul nu are loc pentru încă o copie de rezervă. Șterge mai întâi una veche.',

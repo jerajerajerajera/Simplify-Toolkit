@@ -26,6 +26,7 @@ return [
         'backup' => ':pack güncellemesi durdu: yedek başarısız oldu. Hiçbir şey değişmedi.',
         'install' => ':pack güncellemesi kurulum sırasında başarısız oldu. Yedeğin Backups altında.',
         'error' => ':pack güncellemesi başarısız oldu.',
+        'start_file' => ':pack güncellemesi kuruldu, ancak sunucunun başladığı dosya eksik, bu yüzden başlatılmadı. Yedeğiniz Backups altında.',
     ],
     'busy' => 'Bu sunucu için zaten bir güncelleme çalışıyor.',
     'no_room' => 'Bu sunucuda yeni bir yedek için yer yok. Önce eski bir yedeği sil.',

@@ -54,6 +54,7 @@ use Simplify\Toolkit\Services\CounterPlugins;
 use Simplify\Toolkit\Services\GameKind;
 use Simplify\Toolkit\Services\GameStatus;
 use Simplify\Toolkit\Services\Keys;
+use Simplify\Toolkit\Services\LoaderFiles;
 use Simplify\Toolkit\Services\Packages as ServerPackages;
 use Simplify\Toolkit\Services\PackUpdate;
 use Simplify\Toolkit\Services\PlayerCounter;
@@ -1293,7 +1294,7 @@ step('Update pack: the pack card on Settings, then stop, backup, the new version
     $egg = Egg::factory()->create(['name' => 'Smoke FTB Server', 'features' => ['eula']]);
     $pack = EggVariable::query()->create(['egg_id' => $egg->id, 'name' => 'Modpack', 'description' => '', 'env_variable' => 'FTB_MODPACK_ID', 'default_value' => '135', 'user_viewable' => true, 'user_editable' => true, 'rules' => ['required', 'string'], 'sort' => 1]);
     $version = EggVariable::query()->create(['egg_id' => $egg->id, 'name' => 'Modpack version', 'description' => '', 'env_variable' => 'FTB_MODPACK_VERSION_ID', 'default_value' => '', 'user_viewable' => true, 'user_editable' => true, 'rules' => ['nullable', 'string'], 'sort' => 2]);
-    $server = Server::factory()->create(['owner_id' => $admin->id, 'egg_id' => $egg->id, 'name' => 'smoke-pack-update', 'installed_at' => now(), 'backup_limit' => 2]);
+    $server = Server::factory()->create(['owner_id' => $admin->id, 'egg_id' => $egg->id, 'name' => 'smoke-pack-update', 'installed_at' => now(), 'backup_limit' => 5]);
     ServerVariable::query()->create(['server_id' => $server->id, 'variable_id' => $pack->id, 'variable_value' => '135']);
     ServerVariable::query()->create(['server_id' => $server->id, 'variable_id' => $version->id, 'variable_value' => '100577']);
     auth()->setUser($admin);
@@ -1321,6 +1322,17 @@ step('Update pack: the pack card on Settings, then stop, backup, the new version
     $installed = [];
     PackUpdate::$install = function (Server $server, array $state) use (&$installed) {
         $installed[] = $state['version'];
+    };
+    // TK-B28: the old loader goes before the install, and a server without its start file afterwards is no success.
+    $server->forceFill(['startup' => 'java @unix_args.txt'])->save();
+    $deleted = [];
+    $present = ['unix_args.txt', 'mods'];
+    LoaderFiles::$files = function (Server $server, string $action, array $files) use (&$deleted, &$present) {
+        if ($action === 'delete') {
+            $deleted = $files;
+        }
+
+        return $present;
     };
     // Filament sends bell messages through the queue; Pelican's queue worker does that on a real panel.
     config(['queue.default' => 'sync']);
@@ -1354,6 +1366,20 @@ step('Update pack: the pack card on Settings, then stop, backup, the new version
         if ($installed !== ['100686'] || $calls !== ['stop', 'start'] || PackUpdate::current($server)['stage'] !== 'done' || $note === null) {
             throw new RuntimeException('backup, install and start did not follow, or the bell has no message: '.json_encode([$installed, $calls, PackUpdate::current($server)]));
         }
+        if (! in_array('libraries/net/neoforged/neoforge', $deleted, true) || ! in_array('unix_args.txt', $deleted, true)) {
+            throw new RuntimeException('TK-B28: the old loader stayed before the install: '.json_encode($deleted));
+        }
+
+        // TK-B28: the install script ends as finished but left no start file: no start, a message in the bell.
+        $backupWorks = true;
+        $installed = $calls = [];
+        $present = ['mods'];
+        $wings = 'offline';
+        PackUpdate::begin($server, $admin, '100686', true);
+        $missing = $admin->notifications()->get()->first(fn ($note) => str_contains((string) ($note->data['title'] ?? ''), 'the file the server starts from is missing'));
+        if ($installed !== ['100686'] || in_array('start', $calls, true) || PackUpdate::current($server)['reason'] !== 'start_file' || $missing === null) {
+            throw new RuntimeException('TK-B28: a server without its start file was reported as updated or started: '.json_encode([$calls, PackUpdate::current($server)]));
+        }
 
         // A failed backup ends the update and installs nothing.
         $backupWorks = false;
@@ -1375,6 +1401,7 @@ step('Update pack: the pack card on Settings, then stop, backup, the new version
         }
     } finally {
         PackUpdate::$source = PackUpdate::$state = PackUpdate::$power = PackUpdate::$backup = PackUpdate::$install = null;
+        LoaderFiles::$files = null;
         Cache::forget('simplify-toolkit.pack-update.'.$server->id);
         $server->delete();
     }

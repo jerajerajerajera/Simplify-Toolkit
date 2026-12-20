@@ -26,6 +26,7 @@ return [
         'backup' => ':pack-päivitys keskeytyi: varmuuskopio epäonnistui. Mitään ei muutettu.',
         'install' => ':pack-päivitys epäonnistui asennuksessa. Varmuuskopio on kohdassa Backups.',
         'error' => ':pack-päivitys epäonnistui.',
+        'start_file' => 'Paketin :pack päivitys on asennettu, mutta tiedosto, josta palvelin käynnistyy, puuttuu, joten sitä ei käynnistetty. Varmuuskopiosi on kohdassa Varmuuskopiot.',
     ],
     'busy' => 'Tälle palvelimelle on jo päivitys käynnissä.',
     'no_room' => 'Palvelimella ei ole tilaa uudelle varmuuskopiolle. Poista ensin vanha.',

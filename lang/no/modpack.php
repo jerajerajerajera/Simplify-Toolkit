@@ -26,6 +26,7 @@ return [
         'backup' => 'Oppdatering av :pack stoppet: sikkerhetskopien feilet. Ingenting er endret.',
         'install' => 'Oppdatering av :pack feilet under installasjonen. Sikkerhetskopien ligger under Backups.',
         'error' => 'Oppdatering av :pack feilet.',
+        'start_file' => 'Oppdateringen av :pack er installert, men filen serveren starter fra mangler, så den ble ikke startet. Sikkerhetskopien din ligger under Sikkerhetskopier.',
     ],
     'busy' => 'En oppdatering kjører allerede for denne serveren.',
     'no_room' => 'Serveren har ikke plass til flere sikkerhetskopier. Slett en gammel først.',

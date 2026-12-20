@@ -26,6 +26,7 @@ return [
         'backup' => 'Aktualisierung von :pack abgebrochen: Das Backup ist fehlgeschlagen. Nichts wurde geändert.',
         'install' => 'Aktualisierung von :pack bei der Installation fehlgeschlagen. Dein Backup liegt unter Backups.',
         'error' => 'Aktualisierung von :pack fehlgeschlagen.',
+        'start_file' => 'Das Update von :pack ist installiert, aber die Datei, mit der der Server startet, fehlt, daher wurde er nicht gestartet. Dein Backup ist unter Backups.',
     ],
     'busy' => 'Für diesen Server läuft bereits eine Aktualisierung.',
     'no_room' => 'Dieser Server hat keinen Platz für ein weiteres Backup. Lösche zuerst ein altes Backup.',

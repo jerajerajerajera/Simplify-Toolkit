@@ -26,6 +26,7 @@ return [
         'backup' => 'Bijwerken van :pack gestopt: de back-up mislukte. Er is niets veranderd.',
         'install' => 'Bijwerken van :pack mislukte tijdens het installeren. Je back-up staat onder Backups.',
         'error' => 'Bijwerken van :pack mislukte.',
+        'start_file' => 'De update van :pack is geïnstalleerd, maar het bestand waarmee de server start ontbreekt, dus hij is niet gestart. Je back-up staat onder Back-ups.',
     ],
     'busy' => 'Er loopt al een update voor deze server.',
     'no_room' => 'Deze server heeft geen ruimte voor nog een back-up. Verwijder eerst een oude back-up.',

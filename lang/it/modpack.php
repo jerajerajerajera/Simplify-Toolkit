@@ -26,6 +26,7 @@ return [
         'backup' => 'Aggiornamento di :pack interrotto: il backup non è riuscito. Non è cambiato nulla.',
         'install' => 'L\'aggiornamento di :pack non è riuscito durante l\'installazione. Il backup è in Backups.',
         'error' => 'L\'aggiornamento di :pack non è riuscito.',
+        'start_file' => 'L\'aggiornamento di :pack è installato, ma manca il file con cui parte il server, quindi non è stato avviato. Il tuo backup è in Backup.',
     ],
     'busy' => 'Per questo server è già in corso un aggiornamento.',
     'no_room' => 'Questo server non ha spazio per un altro backup. Elimina prima un backup vecchio.',

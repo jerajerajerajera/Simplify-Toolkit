@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Fixed
+
+- Update pack on an FTB (NeoForge) pack: the server did not start after the update ("Unable to access jarfile
+  start-server.jar"), while the bell said it was updated. The egg's install script left the old NeoForge next to the
+  new one and then could not link `unix_args.txt`. The old loader files now go before the pack is installed again, and
+  an installation that leaves no start file is reported in the bell instead of started (TK-B28).
+
 ### Added
 
 - **Server software** on the Settings page of a Minecraft server, also without Simplify Server Maker: switch to other

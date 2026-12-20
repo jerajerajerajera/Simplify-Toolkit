@@ -26,6 +26,7 @@ return [
         'backup' => 'Pembaruan :pack berhenti: cadangan gagal. Tidak ada yang berubah.',
         'install' => 'Pembaruan :pack gagal saat pemasangan. Cadanganmu ada di Backups.',
         'error' => 'Pembaruan :pack gagal.',
+        'start_file' => 'Pembaruan :pack sudah terpasang, tetapi file untuk memulai server tidak ada, jadi server tidak dijalankan. Cadangan Anda ada di Backups.',
     ],
     'busy' => 'Pembaruan untuk server ini sedang berjalan.',
     'no_room' => 'Server ini tidak punya ruang untuk cadangan lagi. Hapus cadangan lama dulu.',

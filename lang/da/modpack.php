@@ -26,6 +26,7 @@ return [
         'backup' => 'Opdatering af :pack stoppet: backuppen mislykkedes. Intet er ændret.',
         'install' => 'Opdatering af :pack mislykkedes under installationen. Din backup ligger under Backups.',
         'error' => 'Opdatering af :pack mislykkedes.',
+        'start_file' => 'Opdateringen af :pack er installeret, men filen serveren starter fra mangler, så den blev ikke startet. Din backup ligger under Backups.',
     ],
     'busy' => 'Der kører allerede en opdatering for denne server.',
     'no_room' => 'Serveren har ikke plads til endnu en backup. Slet først en gammel backup.',

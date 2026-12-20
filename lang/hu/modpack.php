@@ -26,6 +26,7 @@ return [
         'backup' => ':pack frissítése leállt: a mentés sikertelen. Semmi sem változott.',
         'install' => ':pack frissítése a telepítés közben sikertelen. A mentés a Backups alatt van.',
         'error' => ':pack frissítése sikertelen.',
+        'start_file' => 'A(z) :pack frissítése telepítve, de hiányzik a fájl, amiből a szerver indul, ezért nem indult el. A mentésed a Mentések között van.',
     ],
     'busy' => 'Ehhez a szerverhez már fut egy frissítés.',
     'no_room' => 'A szerveren nincs hely újabb mentésnek. Előbb törölj egy régit.',

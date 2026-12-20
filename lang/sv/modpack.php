@@ -26,6 +26,7 @@ return [
         'backup' => 'Uppdateringen av :pack stoppades: säkerhetskopian misslyckades. Inget ändrades.',
         'install' => 'Uppdateringen av :pack misslyckades under installationen. Din säkerhetskopia finns under Backups.',
         'error' => 'Uppdateringen av :pack misslyckades.',
+        'start_file' => 'Uppdateringen av :pack är installerad, men filen som servern startar från saknas, så den startades inte. Din säkerhetskopia finns under Säkerhetskopior.',
     ],
     'busy' => 'En uppdatering pågår redan för den här servern.',
     'no_room' => 'Servern har inte plats för fler säkerhetskopior. Ta bort en gammal först.',

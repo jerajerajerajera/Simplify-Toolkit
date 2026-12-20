@@ -281,6 +281,8 @@ final class PackUpdate
 
                 return [...$state, 'stage' => 'installing', 'since' => time()];
             case 'installing':
+                // The old loader goes first, so the installer can link the new one (LoaderFiles).
+                LoaderFiles::clear($server);
                 $apply = self::$install ?? fn (Server $server, array $state) => self::reinstall($server, PackVersions::VARIABLE[$state['pack']], (string) $state['version']);
                 $apply($server, $state);
 
@@ -297,6 +299,12 @@ final class PackUpdate
                     if ($waited > self::STEP_GIVE_UP) {
                         self::fail($server, $state, 'install');
                     }
+
+                    return null;
+                }
+                // An install script can end as finished without the file the server starts from.
+                if (LoaderFiles::startFileMissing($server)) {
+                    self::fail($server, $state, 'start_file');
 
                     return null;
                 }

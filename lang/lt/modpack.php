@@ -26,6 +26,7 @@ return [
         'backup' => ':pack atnaujinimas sustabdytas: atsarginė kopija nepavyko. Niekas nepakeista.',
         'install' => ':pack atnaujinimas nepavyko diegiant. Kopija yra skiltyje Backups.',
         'error' => ':pack atnaujinimas nepavyko.',
+        'start_file' => ':pack atnaujinimas įdiegtas, bet trūksta failo, iš kurio paleidžiamas serveris, todėl jis nepaleistas. Atsarginė kopija yra skiltyje Backups.',
     ],
     'busy' => 'Šiam serveriui jau vyksta atnaujinimas.',
     'no_room' => 'Serveryje nėra vietos dar vienai kopijai. Pirmiausia ištrinkite seną.',
