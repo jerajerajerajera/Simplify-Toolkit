@@ -7,6 +7,9 @@
     $stages = ['stopping', 'backup', 'installing', 'starting'];
     $stage = $progress['stage'] ?? null;
     $recent = $progress !== null && time() - (int) ($progress['since'] ?? 0) < 900;
+    // TK-B29: without room for its backup the update cannot start; the reason and, for an administrator, the way out.
+    $server = \Filament\Facades\Filament::getTenant();
+    $room = $server instanceof \App\Models\Server && ! $running ? \Simplify\Toolkit\Services\BackupRoom::state($server) : 'ok';
 @endphp
 <div class="tk-pack-root" @if ($running) wire:poll.5s @endif>
     <section class="tk-pack" data-pack-update aria-label="{{ $pack['title'] ?? '' }}">
@@ -22,7 +25,7 @@
             @endif
         </div>
         @unless ($running)
-            <x-filament::button :color="$newer ? 'primary' : 'gray'" icon="tabler-refresh" wire:click="{{ $action->getLivewireClickHandler() }}" wire:loading.attr="disabled" :disabled="$action->isDisabled()">
+            <x-filament::button :color="$newer ? 'primary' : 'gray'" icon="tabler-refresh" wire:click="{{ $action->getLivewireClickHandler() }}" wire:loading.attr="disabled" :disabled="$action->isDisabled() || $room !== 'ok'">
                 {{ $newer ? $t('update_to', ['version' => $newestLabel]) : $t('update_pack') }}
             </x-filament::button>
         @endunless
@@ -48,5 +51,8 @@
         <p class="tk-pack-help tk-pack-failed" role="status">{{ $t('failed.'.($progress['reason'] ?? 'error'), ['pack' => $progress['title']]) }}</p>
     @else
         <p class="tk-pack-help">{{ $t('help') }}</p>
+    @endif
+    @if ($room !== 'ok')
+        @include('simplify-toolkit::components.backup-room', ['server' => $server, 'click' => 'allowBackup', 'make' => false])
     @endif
 </div>

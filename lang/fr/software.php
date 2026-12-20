@@ -5,6 +5,13 @@ declare(strict_types=1);
 return [
     'title' => 'Logiciel du serveur',
     'now' => 'Actuel : :software',
+    'change' => 'Changer de logiciel',
+    'change_help' => 'Un autre logiciel, une autre version de Minecraft ou un autre modpack.',
+    'steps' => [
+        'choose' => 'Choisir',
+        'backup' => 'Sauvegarde',
+        'confirm' => 'Confirmer',
+    ],
     'types' => [
         'vanilla' => 'Vanilla',
         'plugins' => 'Plugins',
@@ -36,10 +43,10 @@ return [
     ],
     'backup_name' => 'Logiciel du serveur',
     'backup' => [
+        'ok' => 'Une sauvegarde réussie des 30 dernières minutes existe.',
         'create' => 'Créer une sauvegarde',
         'running' => 'Une sauvegarde est en cours. Vous pourrez installer ensuite.',
         'started' => 'Sauvegarde lancée. Cela peut prendre quelques minutes.',
         'failed' => 'La sauvegarde n\'a pas pu démarrer.',
-        'no_room' => 'Ce serveur n\'a plus de place pour une sauvegarde. Supprimez d\'abord une ancienne sauvegarde.',
     ],
 ];

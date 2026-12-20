@@ -29,7 +29,6 @@ return [
         'start_file' => ':pack atnaujinimas įdiegtas, bet trūksta failo, iš kurio paleidžiamas serveris, todėl jis nepaleistas. Atsarginė kopija yra skiltyje Backups.',
     ],
     'busy' => 'Šiam serveriui jau vyksta atnaujinimas.',
-    'no_room' => 'Serveryje nėra vietos dar vienai kopijai. Pirmiausia ištrinkite seną.',
     'backup_name' => 'Prieš paketo atnaujinimą į :version',
     'installing' => 'Palaukite, kol serveris baigs diegtis.',
     'no_version' => 'Pasirinkite versiją.',

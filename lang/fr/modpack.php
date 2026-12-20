@@ -29,7 +29,6 @@ return [
         'start_file' => 'La mise à jour de :pack est installée, mais le fichier de démarrage du serveur est absent, il n\'a donc pas été démarré. Votre sauvegarde est dans Sauvegardes.',
     ],
     'busy' => 'Une mise à jour est déjà en cours pour ce serveur.',
-    'no_room' => 'Ce serveur n\'a plus de place pour une sauvegarde. Supprimez d\'abord une ancienne sauvegarde.',
     'backup_name' => 'Avant la mise à jour du pack vers :version',
     'installing' => 'Attendez que le serveur ait fini de s\'installer.',
     'no_version' => 'Choisissez une version.',

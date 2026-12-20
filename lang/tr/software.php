@@ -5,6 +5,13 @@ declare(strict_types=1);
 return [
     'title' => 'Sunucu yazılımı',
     'now' => 'Şu an: :software',
+    'change' => 'Yazılımı değiştir',
+    'change_help' => 'Başka bir yazılım, başka bir Minecraft sürümü veya başka bir modpack.',
+    'steps' => [
+        'choose' => 'Seç',
+        'backup' => 'Yedek',
+        'confirm' => 'Onayla',
+    ],
     'types' => [
         'vanilla' => 'Vanilla',
         'plugins' => 'Eklentiler',
@@ -36,10 +43,10 @@ return [
     ],
     'backup_name' => 'Sunucu yazılımı',
     'backup' => [
+        'ok' => 'Son 30 dakikadan başarılı bir yedek var.',
         'create' => 'Yedek al',
         'running' => 'Yedek alınıyor. Bitince kurabilirsin.',
         'started' => 'Yedek başladı. Birkaç dakika sürebilir.',
         'failed' => 'Yedek başlatılamadı.',
-        'no_room' => 'Bu sunucuda yeni bir yedek için yer yok. Önce eski bir yedeği sil.',
     ],
 ];

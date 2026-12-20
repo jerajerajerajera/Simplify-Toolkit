@@ -29,7 +29,6 @@ return [
         'start_file' => ':pack 的更新已安装，但缺少服务器启动所需的文件，因此未启动。你的备份在 Backups 中。',
     ],
     'busy' => '此服务器已有更新在进行。',
-    'no_room' => '此服务器没有空间再创建备份。请先删除旧备份。',
     'backup_name' => '整合包更新到 :version 之前',
     'installing' => '请等待服务器安装完成。',
     'no_version' => '请选择一个版本。',

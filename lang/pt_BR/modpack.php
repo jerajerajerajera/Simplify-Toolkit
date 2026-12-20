@@ -29,7 +29,6 @@ return [
         'start_file' => 'A atualização de :pack foi instalada, mas falta o arquivo com que o servidor inicia, então ele não foi iniciado. Seu backup está em Backups.',
     ],
     'busy' => 'Já existe uma atualização em andamento para este servidor.',
-    'no_room' => 'Este servidor não tem espaço para outro backup. Exclua um backup antigo primeiro.',
     'backup_name' => 'Antes da atualização do pack para :version',
     'installing' => 'Aguarde o servidor terminar a instalação.',
     'no_version' => 'Escolha uma versão.',

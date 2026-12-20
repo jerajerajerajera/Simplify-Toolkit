@@ -50,6 +50,7 @@ use Simplify\Toolkit\Livewire\ToolkitSettingsForm;
 use Simplify\Toolkit\Models\ApiKey;
 use Simplify\Toolkit\Models\Package;
 use Simplify\Toolkit\Services\AutomaticBackups;
+use Simplify\Toolkit\Services\BackupRoom;
 use Simplify\Toolkit\Services\CounterPlugins;
 use Simplify\Toolkit\Services\GameKind;
 use Simplify\Toolkit\Services\GameStatus;
@@ -1495,8 +1496,82 @@ step('Server software: other software from the eggs on the panel, after the name
         $vanilla->delete();
     }
 });
+step('Settings in five parts, one at a time; without room for a backup the page says why, and an administrator can allow one (TK-B29)', function () use ($admin) {
+    $images = ['Java 21' => 'ghcr.io/parkervcp/yolks:java_21'];
+    $paper = Egg::factory()->create(['name' => 'Smoke Paper Parts', 'features' => ['eula'], 'docker_images' => $images]);
+    $owner = User::factory()->create();
+    Filament::setTenant(null);
+    // A server moved from Pterodactyl: its backup limit is 0.
+    $server = Server::factory()->create(['owner_id' => $owner->id, 'egg_id' => $paper->id, 'name' => 'Smoke Old Server', 'installed_at' => now(), 'image' => $images['Java 21'], 'backup_limit' => 0]);
+    try {
+        Filament::setCurrentPanel(Filament::getPanel('server'));
+        Filament::setTenant($server);
+        // The parts, in their order; each section in one of them, and the list switches between parts.
+        $page = Livewire::actingAs($admin)->test(ServerSettings::class);
+        $parts = array_column($page->instance()->parts(), 'id');
+        if ($parts !== ['general', 'game', 'software', 'resources', 'advanced']) {
+            throw new RuntimeException('the parts of Settings: '.json_encode($parts));
+        }
+        $html = $page->html();
+        foreach (['data-tk-part="general"', 'data-tk-part="software"', 'href="#part-advanced"', 'data-software-change', 'SFTP'] as $text) {
+            if (! str_contains($html, $text)) {
+                throw new RuntimeException("Settings does not show: $text");
+            }
+        }
+        foreach ($page->instance()->contents() as $item) {
+            if (! in_array($item['part'], $parts, true)) {
+                throw new RuntimeException('a section outside the parts: '.json_encode($item));
+            }
+        }
+
+        // TK-B29: backups off is not "full", and the owner is told to ask an administrator.
+        auth()->setUser($owner);
+        if (BackupRoom::state($server) !== 'off' || PackUpdate::backupRoom($server)) {
+            throw new RuntimeException('a server with backup limit 0 has room for a backup');
+        }
+        $message = BackupRoom::message($server);
+        if (! str_contains($message, 'backup limit is 0') || ! str_contains($message, 'Ask an administrator') || str_contains($message, 'Delete an old backup')) {
+            throw new RuntimeException('the message for backups off: '.$message);
+        }
+        $ownerHtml = Livewire::actingAs($owner)->test(ServerSettings::class)->html();
+        if (! str_contains($ownerHtml, 'data-backup-room="off"') || str_contains($ownerHtml, 'Allow 1 backup')) {
+            throw new RuntimeException('the owner does not see why, or sees the administrator\'s button');
+        }
+        Livewire::actingAs($owner)->test(ServerSettings::class)->call('allowBackup')->assertForbidden();
+        if ((int) $server->fresh()->backup_limit !== 0) {
+            throw new RuntimeException('the owner raised the backup limit');
+        }
+        // An administrator sees the button, and it allows exactly one backup.
+        auth()->setUser($admin);
+        $adminHtml = Livewire::actingAs($admin)->test(ServerSettings::class)->html();
+        if (! str_contains($adminHtml, 'Allow 1 backup and make it')) {
+            throw new RuntimeException('the administrator has no button to allow a backup');
+        }
+        Livewire::actingAs($admin)->test(ServerSettings::class)->call('allowBackup')->assertHasNoErrors();
+        $server->refresh();
+        if ((int) $server->backup_limit !== 1 || BackupRoom::state($server) !== 'ok') {
+            throw new RuntimeException('allowing a backup gave limit '.$server->backup_limit);
+        }
+        // Full is told as full, with the numbers; an administrator can allow one more.
+        $where = Schema::hasColumn('backups', 'backup_host_id') ? ['backup_host_id' => (int) DB::table('backup_hosts')->value('id')] : ['disk' => 'wings'];
+        $server->backups()->forceCreate(['server_id' => $server->id, 'uuid' => (string) Str::uuid(), 'name' => 'smoke', ...$where, 'ignored_files' => [], 'is_successful' => true, 'completed_at' => now(), 'bytes' => 1]);
+        if (BackupRoom::state($server) !== 'full' || ! str_contains(BackupRoom::message($server), '(1 of 1)')) {
+            throw new RuntimeException('a full server: '.BackupRoom::state($server).' '.BackupRoom::message($server));
+        }
+        BackupRoom::allowOne($server);
+        if ((int) $server->fresh()->backup_limit !== 2) {
+            throw new RuntimeException('one more backup was not allowed');
+        }
+    } finally {
+        Filament::setTenant(null);
+        $server->backups()->delete();
+        $server->delete();
+        $owner->delete();
+        $paper->delete();
+    }
+});
 // Every step must have run: a step that never ran is a failure too.
-$expected = 44;
+$expected = 45;
 if ($passed !== $expected) {
     echo "FAIL $passed of $expected steps passed\n";
     exit(1);

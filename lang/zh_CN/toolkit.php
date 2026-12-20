@@ -6,6 +6,13 @@ return [
     ],
     'settings_page' => [
         'sections' => '分区',
+        'parts' => [
+            'general' => '常规',
+            'game' => '游戏',
+            'software' => '软件',
+            'resources' => '资源',
+            'advanced' => '高级',
+        ],
         'copy_id' => '复制服务器 ID',
         'id_copied' => '已复制服务器 ID',
         'more' => '更多',

@@ -23,11 +23,25 @@ use Throwable;
  *                                                 ValidationException (keys data.sections.<key>.<field>) for a field
  * - serverSettingsVariables(Server): list<string> (optional) egg variables its sections handle, left out of Startup
  *
- * Each section needs a heading; an icon (Section::icon) shows in the list of sections.
+ * Each section needs a heading and an icon (Section::icon). The page shows its sections in five parts (General, Game,
+ * Software, Resources, Advanced), one part at a time. A section picks its part with extraAttributes
+ * ['data-tk-part' => 'resources']; without one, Server Maker's sections go under Resources and others under Advanced.
  */
 final class SettingsSections
 {
     public const TAG = 'simplify.server-settings-sections';
+
+    /** The parts of the Settings page, in their order, with their icons. */
+    public const PARTS = [
+        'general' => 'tabler-server',
+        'game' => 'tabler-cube',
+        'software' => 'tabler-packages',
+        'resources' => 'tabler-cpu',
+        'advanced' => 'tabler-adjustments',
+    ];
+
+    /** Where the sections of an add-on go when they name no part themselves. */
+    private const DEFAULT_PARTS = ['simplify-servermaker' => 'resources', 'simplify-toolkit-software' => 'software'];
 
     /** @return array<string, object> by key */
     private static function sources(): array
@@ -59,7 +73,8 @@ final class SettingsSections
             }
             foreach ($sections as $index => $section) {
                 // With Simplify the sections share one card, so none gets a box of its own (no box inside a box).
-                $section->extraAttributes(self::anchor(self::id($key, $index)), merge: true)->contained(! class_exists('Simplify\\Core\\Addons\\Addon'));
+                $section->extraAttributes(self::anchor(self::id($key, $index), self::partOf($key, $section)), merge: true)
+                    ->contained(! class_exists('Simplify\\Core\\Addons\\Addon'));
             }
             if ($sections !== []) {
                 $all[$key] = $sections;
@@ -73,11 +88,21 @@ final class SettingsSections
      * Where the list of sections jumps to (TK-B27). Filament gives a section an id of its own (form.server), which wins
      * over an id in extraAttributes on newer versions, so the list finds a section by data-tk-section.
      *
-     * @return array{id: string, data-tk-section: string}
+     * data-tk-part is the part of the page the section is shown in.
+     *
+     * @return array{id: string, data-tk-section: string, data-tk-part: string}
      */
-    public static function anchor(string $id): array
+    public static function anchor(string $id, string $part = 'advanced'): array
     {
-        return ['id' => $id, 'data-tk-section' => $id];
+        return ['id' => $id, 'data-tk-section' => $id, 'data-tk-part' => $part];
+    }
+
+    /** The part an add-on's section is shown in: its own data-tk-part when it is one of the five, else the default. */
+    private static function partOf(string $key, Section $section): string
+    {
+        $own = $section->getExtraAttributes()['data-tk-part'] ?? null;
+
+        return is_string($own) && isset(self::PARTS[$own]) ? $own : (self::DEFAULT_PARTS[$key] ?? 'advanced');
     }
 
     private static function id(string $key, int $index): string
@@ -149,7 +174,7 @@ final class SettingsSections
         return $variables;
     }
 
-    /** @return list<array{id: string, label: string, icon: string}> */
+    /** @return list<array{id: string, label: string, icon: string, part: string}> */
     public static function contents(Server $server): array
     {
         $list = [];
@@ -157,7 +182,7 @@ final class SettingsSections
             foreach ($sections as $index => $section) {
                 $icon = $section->getIcon();
                 $heading = $section->getHeading();
-                $list[] = ['id' => self::id($key, $index), 'label' => $heading instanceof Htmlable ? strip_tags($heading->toHtml()) : (string) $heading, 'icon' => is_string($icon) ? $icon : 'tabler-puzzle'];
+                $list[] = ['id' => self::id($key, $index), 'label' => $heading instanceof Htmlable ? strip_tags($heading->toHtml()) : (string) $heading, 'icon' => is_string($icon) ? $icon : 'tabler-puzzle', 'part' => self::partOf($key, $section)];
             }
         }
 

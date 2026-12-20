@@ -29,7 +29,6 @@ return [
         'start_file' => 'A(z) :pack frissítése telepítve, de hiányzik a fájl, amiből a szerver indul, ezért nem indult el. A mentésed a Mentések között van.',
     ],
     'busy' => 'Ehhez a szerverhez már fut egy frissítés.',
-    'no_room' => 'A szerveren nincs hely újabb mentésnek. Előbb törölj egy régit.',
     'backup_name' => 'Csomagfrissítés előtt (:version)',
     'installing' => 'Várd meg, amíg a szerver telepítése befejeződik.',
     'no_version' => 'Válassz verziót.',

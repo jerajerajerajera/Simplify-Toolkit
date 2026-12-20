@@ -6,6 +6,13 @@ return [
     ],
     'settings_page' => [
         'sections' => 'Одељци',
+        'parts' => [
+            'general' => 'Опште',
+            'game' => 'Игра',
+            'software' => 'Софтвер',
+            'resources' => 'Ресурси',
+            'advanced' => 'Напредно',
+        ],
         'copy_id' => 'Копирај ID сервера',
         'id_copied' => 'ID сервера је копиран',
         'more' => 'Више',

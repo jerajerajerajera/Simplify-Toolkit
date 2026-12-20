@@ -29,7 +29,6 @@ return [
         'start_file' => 'De update van :pack is geïnstalleerd, maar het bestand waarmee de server start ontbreekt, dus hij is niet gestart. Je back-up staat onder Back-ups.',
     ],
     'busy' => 'Er loopt al een update voor deze server.',
-    'no_room' => 'Deze server heeft geen ruimte voor nog een back-up. Verwijder eerst een oude back-up.',
     'backup_name' => 'Voor pack-update naar :version',
     'installing' => 'Wacht tot de server klaar is met installeren.',
     'no_version' => 'Kies een versie.',

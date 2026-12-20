@@ -29,7 +29,6 @@ return [
         'start_file' => 'La actualización de :pack está instalada, pero falta el archivo con el que arranca el servidor, así que no se inició. Tu copia de seguridad está en Copias de seguridad.',
     ],
     'busy' => 'Ya hay una actualización en curso para este servidor.',
-    'no_room' => 'Este servidor no tiene espacio para otra copia de seguridad. Borra primero una antigua.',
     'backup_name' => 'Antes de actualizar el pack a :version',
     'installing' => 'Espera a que el servidor termine de instalarse.',
     'no_version' => 'Elige una versión.',

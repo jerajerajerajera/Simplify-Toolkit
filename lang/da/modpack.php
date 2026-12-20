@@ -29,7 +29,6 @@ return [
         'start_file' => 'Opdateringen af :pack er installeret, men filen serveren starter fra mangler, så den blev ikke startet. Din backup ligger under Backups.',
     ],
     'busy' => 'Der kører allerede en opdatering for denne server.',
-    'no_room' => 'Serveren har ikke plads til endnu en backup. Slet først en gammel backup.',
     'backup_name' => 'Før pack-opdatering til :version',
     'installing' => 'Vent, til serveren er færdig med at installere.',
     'no_version' => 'Vælg en version.',

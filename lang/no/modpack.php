@@ -29,7 +29,6 @@ return [
         'start_file' => 'Oppdateringen av :pack er installert, men filen serveren starter fra mangler, så den ble ikke startet. Sikkerhetskopien din ligger under Sikkerhetskopier.',
     ],
     'busy' => 'En oppdatering kjører allerede for denne serveren.',
-    'no_room' => 'Serveren har ikke plass til flere sikkerhetskopier. Slett en gammel først.',
     'backup_name' => 'Før pack-oppdatering til :version',
     'installing' => 'Vent til serveren er ferdig med å installere.',
     'no_version' => 'Velg en versjon.',

@@ -29,7 +29,6 @@ return [
         'start_file' => 'Ажурирање :pack је инсталирано, али недостаје датотека из које сервер почиње, па није покренут. Резервна копија је у Backups.',
     ],
     'busy' => 'Za ovaj server već traje ažuriranje.',
-    'no_room' => 'Server nema mesta za još jednu kopiju. Prvo obriši staru.',
     'backup_name' => 'Pre ažuriranja paketa na :version',
     'installing' => 'Sačekaj da server završi instalaciju.',
     'no_version' => 'Izaberi verziju.',

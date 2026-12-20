@@ -29,7 +29,6 @@ return [
         'start_file' => 'Aktualizace :pack je nainstalována, ale chybí soubor, ze kterého server startuje, takže nebyl spuštěn. Vaše záloha je v Zálohách.',
     ],
     'busy' => 'Pro tento server už aktualizace běží.',
-    'no_room' => 'Server nemá místo na další zálohu. Nejdřív smažte starou.',
     'backup_name' => 'Před aktualizací balíčku na :version',
     'installing' => 'Počkejte, až se server dokončí instalaci.',
     'no_version' => 'Vyberte verzi.',

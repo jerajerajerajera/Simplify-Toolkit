@@ -5,6 +5,13 @@ declare(strict_types=1);
 return [
     'title' => 'Szerverszoftver',
     'now' => 'Most: :software',
+    'change' => 'Szoftver cseréje',
+    'change_help' => 'Más szoftver, másik Minecraft-verzió vagy másik modpack.',
+    'steps' => [
+        'choose' => 'Választás',
+        'backup' => 'Biztonsági mentés',
+        'confirm' => 'Megerősítés',
+    ],
     'types' => [
         'vanilla' => 'Vanilla',
         'plugins' => 'Pluginek',
@@ -36,10 +43,10 @@ return [
     ],
     'backup_name' => 'Szerverszoftver',
     'backup' => [
+        'ok' => 'Van sikeres biztonsági mentés az elmúlt 30 percből.',
         'create' => 'Mentés készítése',
         'running' => 'Mentés készül. Ha kész, telepíthetsz.',
         'started' => 'Mentés elindítva. Ez eltarthat néhány percig.',
         'failed' => 'A mentés nem indult el.',
-        'no_room' => 'A szerveren nincs hely újabb mentésnek. Előbb törölj egy régit.',
     ],
 ];

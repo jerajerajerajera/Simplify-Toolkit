@@ -29,7 +29,6 @@ return [
         'start_file' => 'Actualizarea :pack este instalată, dar lipsește fișierul cu care pornește serverul, așa că nu a fost pornit. Copia ta de rezervă este în Backups.',
     ],
     'busy' => 'Pentru acest server rulează deja o actualizare.',
-    'no_room' => 'Serverul nu are loc pentru încă o copie de rezervă. Șterge mai întâi una veche.',
     'backup_name' => 'Înainte de actualizarea pachetului la :version',
     'installing' => 'Așteaptă până se termină instalarea serverului.',
     'no_version' => 'Alege o versiune.',

@@ -5,6 +5,13 @@ declare(strict_types=1);
 return [
     'title' => 'サーバーソフトウェア',
     'now' => '現在: :software',
+    'change' => 'ソフトウェアを変更',
+    'change_help' => '別のソフトウェア、別の Minecraft バージョン、または別の Modpack。',
+    'steps' => [
+        'choose' => '選択',
+        'backup' => 'バックアップ',
+        'confirm' => '確認',
+    ],
     'types' => [
         'vanilla' => 'Vanilla',
         'plugins' => 'プラグイン',
@@ -36,10 +43,10 @@ return [
     ],
     'backup_name' => 'サーバーソフトウェア',
     'backup' => [
+        'ok' => '過去 30 分以内の成功したバックアップがあります。',
         'create' => 'バックアップを作成',
         'running' => 'バックアップを作成中です。完了したらインストールできます。',
         'started' => 'バックアップを開始しました。数分かかることがあります。',
         'failed' => 'バックアップを開始できませんでした。',
-        'no_room' => 'このサーバーにはバックアップを追加する空きがありません。先に古いバックアップを削除してください。',
     ],
 ];

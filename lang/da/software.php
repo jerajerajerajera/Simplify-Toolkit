@@ -5,6 +5,13 @@ declare(strict_types=1);
 return [
     'title' => 'Serversoftware',
     'now' => 'Nu: :software',
+    'change' => 'Skift software',
+    'change_help' => 'Anden software, en anden Minecraft-version eller en anden modpack.',
+    'steps' => [
+        'choose' => 'Vælg',
+        'backup' => 'Backup',
+        'confirm' => 'Bekræft',
+    ],
     'types' => [
         'vanilla' => 'Vanilla',
         'plugins' => 'Plugins',
@@ -36,10 +43,10 @@ return [
     ],
     'backup_name' => 'Serversoftware',
     'backup' => [
+        'ok' => 'Der er en vellykket backup fra de sidste 30 minutter.',
         'create' => 'Lav backup',
         'running' => 'Der laves en backup. Du kan installere, når den er færdig.',
         'started' => 'Backup startet. Det kan tage et par minutter.',
         'failed' => 'Backuppen kunne ikke starte.',
-        'no_room' => 'Serveren har ikke plads til endnu en backup. Slet først en gammel backup.',
     ],
 ];

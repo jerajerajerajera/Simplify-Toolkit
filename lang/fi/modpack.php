@@ -29,7 +29,6 @@ return [
         'start_file' => 'Paketin :pack päivitys on asennettu, mutta tiedosto, josta palvelin käynnistyy, puuttuu, joten sitä ei käynnistetty. Varmuuskopiosi on kohdassa Varmuuskopiot.',
     ],
     'busy' => 'Tälle palvelimelle on jo päivitys käynnissä.',
-    'no_room' => 'Palvelimella ei ole tilaa uudelle varmuuskopiolle. Poista ensin vanha.',
     'backup_name' => 'Ennen paketin päivitystä versioon :version',
     'installing' => 'Odota, että palvelin on asennettu.',
     'no_version' => 'Valitse versio.',

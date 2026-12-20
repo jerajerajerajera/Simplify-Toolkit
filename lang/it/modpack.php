@@ -29,7 +29,6 @@ return [
         'start_file' => 'L\'aggiornamento di :pack è installato, ma manca il file con cui parte il server, quindi non è stato avviato. Il tuo backup è in Backup.',
     ],
     'busy' => 'Per questo server è già in corso un aggiornamento.',
-    'no_room' => 'Questo server non ha spazio per un altro backup. Elimina prima un backup vecchio.',
     'backup_name' => 'Prima dell\'aggiornamento del pack a :version',
     'installing' => 'Attendi che il server finisca l\'installazione.',
     'no_version' => 'Scegli una versione.',

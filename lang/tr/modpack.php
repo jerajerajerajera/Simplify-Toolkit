@@ -29,7 +29,6 @@ return [
         'start_file' => ':pack güncellemesi kuruldu, ancak sunucunun başladığı dosya eksik, bu yüzden başlatılmadı. Yedeğiniz Backups altında.',
     ],
     'busy' => 'Bu sunucu için zaten bir güncelleme çalışıyor.',
-    'no_room' => 'Bu sunucuda yeni bir yedek için yer yok. Önce eski bir yedeği sil.',
     'backup_name' => ':version paket güncellemesinden önce',
     'installing' => 'Sunucunun kurulumu bitene kadar bekle.',
     'no_version' => 'Bir sürüm seç.',

@@ -6,6 +6,13 @@ return [
     ],
     'settings_page' => [
         'sections' => 'Sekce',
+        'parts' => [
+            'general' => 'Obecné',
+            'game' => 'Hra',
+            'software' => 'Software',
+            'resources' => 'Prostředky',
+            'advanced' => 'Pokročilé',
+        ],
         'copy_id' => 'Kopírovat ID serveru',
         'id_copied' => 'ID serveru zkopírováno',
         'more' => 'Více',

@@ -5,6 +5,13 @@ declare(strict_types=1);
 return [
     'title' => 'Softvér servera',
     'now' => 'Teraz: :software',
+    'change' => 'Zmeniť softvér',
+    'change_help' => 'Iný softvér, iná verzia Minecraftu alebo iný modpack.',
+    'steps' => [
+        'choose' => 'Vybrať',
+        'backup' => 'Záloha',
+        'confirm' => 'Potvrdiť',
+    ],
     'types' => [
         'vanilla' => 'Vanilla',
         'plugins' => 'Pluginy',
@@ -36,10 +43,10 @@ return [
     ],
     'backup_name' => 'Softvér servera',
     'backup' => [
+        'ok' => 'Existuje úspešná záloha z posledných 30 minút.',
         'create' => 'Vytvoriť zálohu',
         'running' => 'Vytvára sa záloha. Inštalovať môžete, keď bude hotová.',
         'started' => 'Záloha spustená. Môže to trvať pár minút.',
         'failed' => 'Zálohu sa nepodarilo spustiť.',
-        'no_room' => 'Server nemá miesto na ďalšiu zálohu. Najprv zmažte starú.',
     ],
 ];

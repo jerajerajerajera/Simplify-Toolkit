@@ -143,7 +143,7 @@ final class PackUpdate
             throw ValidationException::withMessages(['version' => $t('no_version')]);
         }
         if (! self::backupRoom($server)) {
-            throw ValidationException::withMessages(['version' => $t('no_room')]);
+            throw ValidationException::withMessages(['version' => BackupRoom::message($server)]);
         }
         Cache::put(self::key((int) $server->id), [
             'server_id' => (int) $server->id,
@@ -167,8 +167,7 @@ final class PackUpdate
     /** Whether Pelican lets this server make one more backup (its limit, counting the ones running). */
     public static function backupRoom(Server $server): bool
     {
-        return (int) $server->backup_limit > 0
-            && $server->backups()->where(fn ($query) => $query->whereNull('completed_at')->orWhere('is_successful', true))->count() < (int) $server->backup_limit;
+        return BackupRoom::state($server) === 'ok';
     }
 
     /** Every running update one step further; for the scheduler. */

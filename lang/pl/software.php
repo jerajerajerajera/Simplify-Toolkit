@@ -5,6 +5,13 @@ declare(strict_types=1);
 return [
     'title' => 'Oprogramowanie serwera',
     'now' => 'Teraz: :software',
+    'change' => 'Zmień oprogramowanie',
+    'change_help' => 'Inne oprogramowanie, inna wersja Minecrafta lub inny modpack.',
+    'steps' => [
+        'choose' => 'Wybierz',
+        'backup' => 'Kopia zapasowa',
+        'confirm' => 'Potwierdź',
+    ],
     'types' => [
         'vanilla' => 'Vanilla',
         'plugins' => 'Pluginy',
@@ -36,10 +43,10 @@ return [
     ],
     'backup_name' => 'Oprogramowanie serwera',
     'backup' => [
+        'ok' => 'Jest udana kopia zapasowa z ostatnich 30 minut.',
         'create' => 'Utwórz kopię zapasową',
         'running' => 'Trwa tworzenie kopii zapasowej. Instalacja będzie możliwa po jej zakończeniu.',
         'started' => 'Kopia zapasowa rozpoczęta. To może potrwać kilka minut.',
         'failed' => 'Nie udało się rozpocząć kopii zapasowej.',
-        'no_room' => 'Ten serwer nie ma miejsca na kolejną kopię. Najpierw usuń starą.',
     ],
 ];

@@ -29,7 +29,6 @@ return [
         'start_file' => 'The update of :pack is installed, but the file the server starts from is missing, so it was not started. Your backup is under Backups.',
     ],
     'busy' => 'An update is already running for this server.',
-    'no_room' => 'This server has no room for another backup. Delete an old backup first.',
     'backup_name' => 'Before pack update to :version',
     'installing' => 'Wait until the server has finished installing.',
     'no_version' => 'Pick a version.',

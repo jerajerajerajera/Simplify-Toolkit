@@ -6,6 +6,13 @@ return [
     ],
     'settings_page' => [
         'sections' => 'Sezioni',
+        'parts' => [
+            'general' => 'Generale',
+            'game' => 'Gioco',
+            'software' => 'Software',
+            'resources' => 'Risorse',
+            'advanced' => 'Avanzate',
+        ],
         'copy_id' => 'Copia ID del server',
         'id_copied' => 'ID del server copiato',
         'more' => 'Altro',

@@ -29,7 +29,6 @@ return [
         'start_file' => 'Das Update von :pack ist installiert, aber die Datei, mit der der Server startet, fehlt, daher wurde er nicht gestartet. Dein Backup ist unter Backups.',
     ],
     'busy' => 'Für diesen Server läuft bereits eine Aktualisierung.',
-    'no_room' => 'Dieser Server hat keinen Platz für ein weiteres Backup. Lösche zuerst ein altes Backup.',
     'backup_name' => 'Vor Pack-Update auf :version',
     'installing' => 'Warte, bis der Server fertig installiert ist.',
     'no_version' => 'Wähle eine Version.',

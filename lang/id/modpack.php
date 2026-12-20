@@ -29,7 +29,6 @@ return [
         'start_file' => 'Pembaruan :pack sudah terpasang, tetapi file untuk memulai server tidak ada, jadi server tidak dijalankan. Cadangan Anda ada di Backups.',
     ],
     'busy' => 'Pembaruan untuk server ini sedang berjalan.',
-    'no_room' => 'Server ini tidak punya ruang untuk cadangan lagi. Hapus cadangan lama dulu.',
     'backup_name' => 'Sebelum pembaruan pack ke :version',
     'installing' => 'Tunggu sampai server selesai dipasang.',
     'no_version' => 'Pilih versi.',

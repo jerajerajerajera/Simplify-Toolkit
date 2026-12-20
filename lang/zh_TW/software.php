@@ -5,6 +5,13 @@ declare(strict_types=1);
 return [
     'title' => '伺服器軟體',
     'now' => '目前：:software',
+    'change' => '更換軟體',
+    'change_help' => '其他軟體、其他 Minecraft 版本或其他模組包。',
+    'steps' => [
+        'choose' => '選擇',
+        'backup' => '備份',
+        'confirm' => '確認',
+    ],
     'types' => [
         'vanilla' => 'Vanilla',
         'plugins' => '插件',
@@ -36,10 +43,10 @@ return [
     ],
     'backup_name' => '伺服器軟體',
     'backup' => [
+        'ok' => '已有最近 30 分鐘內的成功備份。',
         'create' => '建立備份',
         'running' => '正在建立備份。完成後即可安裝。',
         'started' => '備份已開始。可能需要幾分鐘。',
         'failed' => '備份無法開始。',
-        'no_room' => '此伺服器沒有空間再建立備份。請先刪除舊備份。',
     ],
 ];

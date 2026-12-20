@@ -6,6 +6,13 @@ return [
     ],
     'settings_page' => [
         'sections' => 'Bölümler',
+        'parts' => [
+            'general' => 'Genel',
+            'game' => 'Oyun',
+            'software' => 'Yazılım',
+            'resources' => 'Kaynaklar',
+            'advanced' => 'Gelişmiş',
+        ],
         'copy_id' => 'Sunucu kimliğini kopyala',
         'id_copied' => 'Sunucu kimliği kopyalandı',
         'more' => 'Daha fazla',

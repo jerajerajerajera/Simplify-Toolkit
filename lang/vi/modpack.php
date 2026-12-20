@@ -29,7 +29,6 @@ return [
         'start_file' => 'Bản cập nhật :pack đã được cài, nhưng thiếu tệp để khởi động máy chủ nên máy chủ chưa được bật. Bản sao lưu của bạn nằm trong Backups.',
     ],
     'busy' => 'Máy chủ này đang có một bản cập nhật chạy.',
-    'no_room' => 'Máy chủ không còn chỗ cho bản sao lưu khác. Hãy xoá một bản cũ trước.',
     'backup_name' => 'Trước khi cập nhật gói lên :version',
     'installing' => 'Hãy đợi máy chủ cài đặt xong.',
     'no_version' => 'Chọn một phiên bản.',

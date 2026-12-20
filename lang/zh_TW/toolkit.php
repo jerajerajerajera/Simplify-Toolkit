@@ -6,6 +6,13 @@ return [
     ],
     'settings_page' => [
         'sections' => '區段',
+        'parts' => [
+            'general' => '一般',
+            'game' => '遊戲',
+            'software' => '軟體',
+            'resources' => '資源',
+            'advanced' => '進階',
+        ],
         'copy_id' => '複製伺服器 ID',
         'id_copied' => '已複製伺服器 ID',
         'more' => '更多',

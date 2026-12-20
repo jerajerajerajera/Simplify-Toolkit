@@ -29,7 +29,6 @@ return [
         'start_file' => 'Aktualizácia :pack je nainštalovaná, ale chýba súbor, z ktorého server štartuje, takže nebol spustený. Vaša záloha je v Zálohách.',
     ],
     'busy' => 'Pre tento server už aktualizácia beží.',
-    'no_room' => 'Server nemá miesto na ďalšiu zálohu. Najprv zmažte starú.',
     'backup_name' => 'Pred aktualizáciou balíka na :version',
     'installing' => 'Počkajte, kým sa server dokončí inštaláciu.',
     'no_version' => 'Vyberte verziu.',

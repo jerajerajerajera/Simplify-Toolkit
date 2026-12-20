@@ -6,6 +6,13 @@ return [
     ],
     'settings_page' => [
         'sections' => 'الأقسام',
+        'parts' => [
+            'general' => 'عام',
+            'game' => 'اللعبة',
+            'software' => 'البرنامج',
+            'resources' => 'الموارد',
+            'advanced' => 'متقدم',
+        ],
         'copy_id' => 'نسخ معرّف الخادم',
         'id_copied' => 'تم نسخ معرّف الخادم',
         'more' => 'المزيد',

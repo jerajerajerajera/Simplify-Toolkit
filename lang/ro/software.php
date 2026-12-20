@@ -5,6 +5,13 @@ declare(strict_types=1);
 return [
     'title' => 'Software server',
     'now' => 'Acum: :software',
+    'change' => 'Schimbă software-ul',
+    'change_help' => 'Alt software, altă versiune Minecraft sau alt modpack.',
+    'steps' => [
+        'choose' => 'Alege',
+        'backup' => 'Copie de rezervă',
+        'confirm' => 'Confirmă',
+    ],
     'types' => [
         'vanilla' => 'Vanilla',
         'plugins' => 'Pluginuri',
@@ -36,10 +43,10 @@ return [
     ],
     'backup_name' => 'Software server',
     'backup' => [
+        'ok' => 'Există o copie de rezervă reușită din ultimele 30 de minute.',
         'create' => 'Creează copie de rezervă',
         'running' => 'Se face o copie de rezervă. Poți instala după ce se termină.',
         'started' => 'Copia de rezervă a pornit. Poate dura câteva minute.',
         'failed' => 'Copia de rezervă nu a putut porni.',
-        'no_room' => 'Serverul nu are loc pentru încă o copie de rezervă. Șterge mai întâi una veche.',
     ],
 ];
