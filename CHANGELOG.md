@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 2.0.0-rc.10
+
 ### New
 - **Modpack** has its own page in the server menu, only on a server with a modpack. It shows the installed version, the
   newest one and Update pack (which was under Settings). With Simplify the server's card and the menu show it when a new
