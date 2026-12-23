@@ -186,6 +186,28 @@ class FakeFiles extends DaemonFileRepository
     }
 }
 
+/** The plugin site or Wings breaks off the download, or the download is there and cannot get its name. */
+final class BrokenDownload extends FakeFiles
+{
+    public static string $at = 'pull';
+
+    public function pull(string $url, ?string $directory, array $params = []): Response
+    {
+        parent::pull($url, $directory, $params);
+
+        return self::$at === 'pull' ? throw new RuntimeException('the download broke off') : new Response(new Psr7Response(204));
+    }
+
+    public function renameFiles(?string $root, array $files): Response
+    {
+        if (self::$at === 'rename' && str_ends_with($files[0]['from'], '.part')) {
+            throw new RuntimeException('the new file cannot get its name');
+        }
+
+        return parent::renameFiles($root, $files);
+    }
+}
+
 /** Wings that cannot be reached when a file is written. */
 final class OfflineFiles extends FakeFiles
 {
@@ -723,6 +745,39 @@ step('updating a plugin installs its newest release, and asks first when that is
         $page->callAction('remove', arguments: ['file' => 'SmokeEdit-3.0.jar']);
     } finally {
         Web::$transport = $sites;
+    }
+});
+step('a download that fails leaves the plugin that was there in use (TK-B31)', function () use ($admin, $paper) {
+    $sites = Web::$transport;
+    $files = FakeFiles::$files;
+    Livewire::actingAs($admin)->test(Packages::class)->call('load')->callAction('install', arguments: ['key' => 'modrinth:AAAA1111', 'fits' => true]);
+    app()->bind(DaemonFileRepository::class, BrokenDownload::class);
+    try {
+        // A new version under another name, and one that keeps the name.
+        foreach (['SmokeEdit-9.0.jar', 'SmokeEdit-1.0.jar'] as $name) {
+            Web::$transport = fn (string $url, array $headers = []) => str_contains($url, 'AAAA1111/version') ? json_encode([[
+                'id' => 'ver9', 'version_number' => '9.0', 'version_type' => 'release', 'game_versions' => ['1.21.4'], 'loaders' => ['paper'],
+                'files' => [['filename' => $name, 'url' => 'https://cdn.modrinth.com/data/AAAA1111/new.jar', 'primary' => true]],
+            ]]) : $sites($url, $headers);
+            foreach (['pull', 'rename'] as BrokenDownload::$at) {
+                $thrown = false;
+                try {
+                    ServerPackages::for($paper->fresh())->install('modrinth:AAAA1111', false);
+                } catch (RuntimeException) {
+                    $thrown = true;
+                }
+                $there = array_values(array_filter(array_keys(FakeFiles::$files), fn (string $file) => str_starts_with($file, '/plugins/SmokeEdit')));
+                if (! $thrown || $there !== ['/plugins/SmokeEdit-1.0.jar'] || ! str_ends_with(FakeFiles::$files[$there[0]], 'SmokeEdit-1.0.jar')
+                    || Package::query()->where('server_id', $paper->id)->value('version') !== '1.0') {
+                    throw new RuntimeException("$name, ".BrokenDownload::$at.' fails: '.json_encode([$thrown, FakeFiles::$files]));
+                }
+            }
+        }
+    } finally {
+        app()->bind(DaemonFileRepository::class, FakeFiles::class);
+        Web::$transport = $sites;
+        Package::query()->where('server_id', $paper->id)->delete();
+        FakeFiles::$files = $files;
     }
 });
 step('a plugin that fails on the next start is switched off with its log line', function () use ($admin, $paper) {
@@ -1393,6 +1448,20 @@ step('Update pack: the pack card on Settings, then stop, backup, the new version
             throw new RuntimeException('a failed backup did not stop the update: '.json_encode([$installed, PackUpdate::current($server)]));
         }
 
+        // TK-B30: a server the update stopped goes on again then; one that was off, or had to stay off, does not.
+        foreach ([['running', true, ['stop', 'start']], ['running', false, ['stop']], ['offline', true, []]] as [$before, $restart, $expected]) {
+            $calls = [];
+            $wings = $before;
+            PackUpdate::begin($server, $admin, '100686', $restart);
+            // Someone clears the panel's cache halfway: the update goes on.
+            Cache::flush();
+            $wings = 'offline';
+            PackUpdate::advanceAll();
+            if ($calls !== $expected || $installed !== [] || PackUpdate::current($server)['reason'] !== 'backup') {
+                throw new RuntimeException('TK-B30: after a failed backup: '.json_encode([$before, $restart, $calls, PackUpdate::current($server)]));
+            }
+        }
+
         // The real reinstall sets the version; when Wings cannot be reached, the old version comes back.
         try {
             (new ReflectionMethod(PackUpdate::class, 'reinstall'))->invoke(null, $server, 'FTB_MODPACK_VERSION_ID', '100686');
@@ -1405,7 +1474,6 @@ step('Update pack: the pack card on Settings, then stop, backup, the new version
     } finally {
         PackUpdate::$source = PackUpdate::$state = PackUpdate::$power = PackUpdate::$backup = PackUpdate::$install = null;
         LoaderFiles::$files = null;
-        Cache::forget('simplify-toolkit.pack-update.'.$server->id);
         $server->delete();
     }
 });
@@ -1590,7 +1658,7 @@ step('Settings in five parts, one at a time; with backups full or off the update
     }
 });
 // Every step must have run: a step that never ran is a failure too.
-$expected = 45;
+$expected = 46;
 if ($passed !== $expected) {
     echo "FAIL $passed of $expected steps passed\n";
     exit(1);

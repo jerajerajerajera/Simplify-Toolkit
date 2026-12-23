@@ -17,6 +17,7 @@ use Filament\Notifications\Notification;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Validation\ValidationException;
 use RuntimeException;
+use Simplify\Toolkit\Models\PackUpdateState;
 use Throwable;
 
 /**
@@ -24,13 +25,16 @@ use Throwable;
  * made, the pack is reinstalled with the chosen version and, when asked, the server starts again. Each step waits
  * for Wings, so the steps run one at a time: right away when someone presses Update, then from Pelican's scheduler
  * every minute and when Wings reports a finished installation. No queue worker is needed. The person who started
- * it gets the outcome in the bell. If the backup fails, nothing changes.
+ * it gets the outcome in the bell. If the backup fails, nothing changes and a server that was on starts again.
  *
- * The state is kept in the cache per server: stage stopping → backup → installing → starting → done (or failed).
+ * The state is kept in the database per server (PackUpdateState): stage stopping → backup → installing → starting → done (or failed).
  */
 final class PackUpdate
 {
-    private const LIST = 'simplify-toolkit.pack-updates';
+    private const ENDED = ['done', 'failed'];
+
+    /** Seconds the outcome stays on the page. */
+    private const KEEP = 86400;
 
     /** Seconds before a server that does not stop is killed, and before a stuck step gives up. */
     public const STOP_KILL = 180;
@@ -53,16 +57,19 @@ final class PackUpdate
     /** @return array<string, mixed>|null */
     public static function current(Server $server): ?array
     {
-        $state = Cache::get(self::key((int) $server->id));
+        $state = PackUpdateState::query()->where('server_id', $server->id)->first()?->state;
+        if ($state === null || (in_array($state['stage'], self::ENDED, true) && time() - (int) $state['since'] > self::KEEP)) {
+            return null;
+        }
 
-        return is_array($state) ? $state : null;
+        return $state;
     }
 
     public static function running(Server $server): bool
     {
         $state = self::current($server);
 
-        return $state !== null && ! in_array($state['stage'], ['done', 'failed'], true);
+        return $state !== null && ! in_array($state['stage'], self::ENDED, true);
     }
 
     /**
@@ -144,7 +151,7 @@ final class PackUpdate
         if (! BackupRoom::canMake($server)) {
             throw ValidationException::withMessages(['version' => BackupRoom::message($server)]);
         }
-        Cache::put(self::key((int) $server->id), [
+        self::save([
             'server_id' => (int) $server->id,
             'user_id' => (int) $user->id,
             'pack' => $pack['key'],
@@ -156,10 +163,7 @@ final class PackUpdate
             'since' => time(),
             'stop_sent' => null,
             'backup_id' => null,
-        ], now()->addDay());
-        $list = (array) Cache::get(self::LIST, []);
-        $list[(int) $server->id] = true;
-        Cache::put(self::LIST, $list, now()->addDay());
+        ]);
         self::advance($server);
     }
 
@@ -167,11 +171,9 @@ final class PackUpdate
     public static function advanceAll(): int
     {
         $moved = 0;
-        foreach (array_keys((array) Cache::get(self::LIST, [])) as $id) {
+        foreach (PackUpdateState::query()->whereNotIn('stage', self::ENDED)->pluck('server_id') as $id) {
             $server = Server::query()->find((int) $id);
-            if ($server === null || ! self::running($server)) {
-                self::forget((int) $id);
-
+            if ($server === null) {
                 continue;
             }
             self::advance($server);
@@ -339,6 +341,7 @@ final class PackUpdate
     /** @param  array<string, mixed>  $state */
     private static function fail(Server $server, array $state, string $reason, ?Throwable $exception = null): void
     {
+        $exception = self::startAgain($server, $state) ?? $exception;
         $notification = Notification::make()->danger()
             ->title(__('simplify-toolkit::modpack.failed.'.$reason, ['pack' => $state['title']]))
             ->body($exception !== null ? mb_substr($exception->getMessage(), 0, 300) : null);
@@ -350,6 +353,28 @@ final class PackUpdate
         }
         self::notify($state, $notification);
         self::save([...$state, 'stage' => 'failed', 'reason' => $reason, 'since' => time()]);
+    }
+
+    /**
+     * An update that ends before the installation changed nothing, so a server it stopped goes on again when it had to
+     * start afterwards. Gives what went wrong when it does not start.
+     *
+     * @param  array<string, mixed>  $state
+     */
+    private static function startAgain(Server $server, array $state): ?Throwable
+    {
+        if ($state['stage'] !== 'backup' || ! $state['restart'] || $state['stop_sent'] === null) {
+            return null;
+        }
+        try {
+            self::power($server, 'start');
+        } catch (Throwable $exception) {
+            report($exception);
+
+            return $exception;
+        }
+
+        return null;
     }
 
     /** The egg's version variable gets the version; the old one comes back when the reinstall cannot start. */
@@ -381,24 +406,6 @@ final class PackUpdate
     /** @param  array<string, mixed>  $state */
     private static function save(array $state): void
     {
-        Cache::put(self::key((int) $state['server_id']), $state, now()->addDay());
-        if (in_array($state['stage'], ['done', 'failed'], true)) {
-            self::forget((int) $state['server_id'], keepState: true);
-        }
-    }
-
-    private static function forget(int $serverId, bool $keepState = false): void
-    {
-        $list = (array) Cache::get(self::LIST, []);
-        unset($list[$serverId]);
-        Cache::put(self::LIST, $list, now()->addDay());
-        if (! $keepState) {
-            Cache::forget(self::key($serverId));
-        }
-    }
-
-    private static function key(int $serverId): string
-    {
-        return 'simplify-toolkit.pack-update.'.$serverId;
+        PackUpdateState::query()->updateOrCreate(['server_id' => (int) $state['server_id']], ['stage' => $state['stage'], 'state' => $state]);
     }
 }
