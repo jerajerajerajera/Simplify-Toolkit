@@ -9,7 +9,7 @@ return [
     'only_used' => 'Kihagyás, amíg a szerver nem futott',
     'only_used_help' => 'Egy offline szerverről, amely az utolsó mentés óta nem indult el, nem készül újabb mentés.',
     'no_storage' => 'A biztonsági mentések tárolója még nincs beállítva. Kérd meg egy adminisztrátort, hogy állítson be backup hostot a Pelicanben.',
-    'paused' => 'Az automatikus biztonsági mentések szüneteltetve vannak a Simplify-beállításokban.',
+    'paused' => 'Az automatikus biztonsági mentések szüneteltetve vannak a Toolkit beállításaiban.',
     'uses' => 'Automatikus beállítások: :interval, :points helyreállítási ponttal:unused.',
     'every_hours' => 'óránként|:count óránként',
     'every_minutes' => 'percenként|:count percenként',

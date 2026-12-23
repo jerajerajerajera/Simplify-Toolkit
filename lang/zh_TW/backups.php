@@ -9,7 +9,7 @@ return [
     'only_used' => '伺服器未執行期間跳過',
     'only_used_help' => '自上次備份後未啟動過的離線伺服器不會再次備份。',
     'no_storage' => '尚未設定備份儲存。請讓管理員在 Pelican 中設定備份主機。',
-    'paused' => '自動備份已在 Simplify 設定中暫停。',
+    'paused' => '自動備份已在 Toolkit 設定中暫停。',
     'uses' => '使用自動設定：:interval，保留 :points 個還原點:unused。',
     'every_hours' => '每 :count 小時',
     'every_minutes' => '每 :count 分鐘',

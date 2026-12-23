@@ -9,7 +9,7 @@ return [
     'only_used' => 'Omiteți cât timp serverul nu a rulat',
     'only_used_help' => 'Un server offline care nu a pornit de la ultima copie de rezervă nu este salvat din nou.',
     'no_storage' => 'Stocarea copiilor de rezervă nu este încă configurată. Cereți unui administrator să configureze o gazdă pentru copii de rezervă în Pelican.',
-    'paused' => 'Copiile de rezervă automate sunt întrerupte în setările Simplify.',
+    'paused' => 'Copiile de rezervă automate sunt întrerupte în setările Toolkit.',
     'uses' => 'Folosește setările automate: :interval, cu :points puncte de restaurare:unused.',
     'every_hours' => 'la fiecare oră|la fiecare :count ore|la fiecare :count de ore',
     'every_minutes' => 'la fiecare minut|la fiecare :count minute|la fiecare :count de minute',

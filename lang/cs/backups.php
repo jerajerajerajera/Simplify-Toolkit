@@ -9,7 +9,7 @@ return [
     'only_used' => 'Přeskočit, dokud server neběžel',
     'only_used_help' => 'Offline server, který od poslední zálohy neběžel, se znovu nezálohuje.',
     'no_storage' => 'Úložiště záloh ještě není nastaveno. Požádejte správce, ať v Pelican nastaví hostitele záloh.',
-    'paused' => 'Automatické zálohy jsou pozastaveny v Nastavení Simplify.',
+    'paused' => 'Automatické zálohy jsou pozastaveny v nastavení Toolkit.',
     'uses' => 'Používá automatická nastavení: :interval, bodů obnovy: :points:unused.',
     'every_hours' => 'každou hodinu|každé :count hodiny|každých :count hodin',
     'every_minutes' => 'každou minutu|každé :count minuty|každých :count minut',

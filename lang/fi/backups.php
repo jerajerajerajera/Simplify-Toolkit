@@ -9,7 +9,7 @@ return [
     'only_used' => 'Ohita, kun palvelin ei ole ollut käynnissä',
     'only_used_help' => 'Pysäytettyä palvelinta, jota ei ole käynnistetty edellisen varmuuskopion jälkeen, ei varmuuskopioida uudelleen.',
     'no_storage' => 'Varmuuskopiotallennusta ei ole vielä määritetty. Pyydä ylläpitäjää määrittämään varmuuskopioisäntä Pelicanissa.',
-    'paused' => 'Automaattiset varmuuskopiot on keskeytetty Simplifyn asetuksissa.',
+    'paused' => 'Automaattiset varmuuskopiot on keskeytetty Toolkitin asetuksissa.',
     'uses' => 'Käyttää automaattisia asetuksia: :interval, :points palautuspistettä:unused.',
     'every_hours' => 'tunnin välein|:count tunnin välein',
     'every_minutes' => 'minuutin välein|:count minuutin välein',

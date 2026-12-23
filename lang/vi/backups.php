@@ -9,7 +9,7 @@ return [
     'only_used' => 'Bỏ qua khi máy chủ chưa chạy',
     'only_used_help' => 'Máy chủ ngoại tuyến chưa khởi động kể từ lần sao lưu cuối sẽ không được sao lưu lại.',
     'no_storage' => 'Chưa cấu hình nơi lưu sao lưu. Hãy nhờ quản trị viên cấu hình máy chủ sao lưu trong Pelican.',
-    'paused' => 'Sao lưu tự động đang tạm dừng trong cài đặt Simplify.',
+    'paused' => 'Sao lưu tự động đang tạm dừng trong cài đặt Toolkit.',
     'uses' => 'Dùng cài đặt tự động: :interval, với :points điểm khôi phục:unused.',
     'every_hours' => 'mỗi :count giờ',
     'every_minutes' => 'mỗi :count phút',
