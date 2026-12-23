@@ -106,9 +106,15 @@ final class Backups extends Page implements HasSchemas
     /** Where an admin finds the defaults for automatic backups, in the words of the menu that is there. */
     public static function defaultsPlace(): string
     {
-        return class_exists(Addon::class) && defined(Addon::class.'::API') && (int) constant(Addon::class.'::API') >= 19
+        return self::coreApi() >= 19
             ? MenuPath::to('servers', 'new_servers')
             : ToolkitSettings::getNavigationLabel();
+    }
+
+    /** The add-on API of the installed Simplify, read at run time; 0 without one. */
+    private static function coreApi(): int
+    {
+        return class_exists(Addon::class) && defined(Addon::class.'::API') ? (int) constant(Addon::class.'::API') : 0;
     }
 
     /** "Every 6 hours, with 2 recovery points, skipped while the server has not run." */
