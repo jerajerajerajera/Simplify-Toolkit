@@ -6,6 +6,7 @@ return [
     'title' => 'Oprogramowanie serwera',
     'now' => 'Teraz: :software',
     'change' => 'Zmień oprogramowanie',
+    'change_to' => 'Zmień na :software',
     'change_help' => 'Inne oprogramowanie, inna wersja Minecrafta lub inny modpack.',
     'steps' => [
         'choose' => 'Wybierz',

@@ -44,6 +44,7 @@ use Simplify\Core\Addons\Addon;
 use Simplify\Toolkit\Filament\Admin\Pages\ToolkitSettings;
 use Simplify\Toolkit\Filament\Components\SoftwareSection;
 use Simplify\Toolkit\Filament\Server\Pages\Backups;
+use Simplify\Toolkit\Filament\Server\Pages\ModpackPage;
 use Simplify\Toolkit\Filament\Server\Pages\Packages;
 use Simplify\Toolkit\Filament\Server\Pages\Players;
 use Simplify\Toolkit\Filament\Server\Pages\ServerSettings;
@@ -600,12 +601,10 @@ step('automatic backups: new servers get the panel plan, root admins change it',
     } finally {
         $paper->forceFill(['status' => null])->saveQuietly();
     }
-    // TK-B33: the switch is on Toolkit's settings page, in every language.
-    foreach (glob(plugin_path('simplify-toolkit', 'lang', '*')) ?: [] as $folder) {
-        if (! str_contains(__('simplify-toolkit::backups.paused', [], basename($folder)), 'Toolkit')) {
-            throw new RuntimeException(basename($folder).': the paused line does not point to the Toolkit settings');
-        }
-    }
+    // TK-B33: the line that says they are paused names the page with the switch, for who can change it.
+    AutomaticBackups::save(null, [...AutomaticBackups::panel()->only(['enabled', 'every_minutes', 'keep', 'only_when_used']), 'enabled' => false]);
+    Livewire::actingAs($admin)->test(Backups::class)->assertSee(Backups::defaultsPlace());
+    AutomaticBackups::save(null, [...AutomaticBackups::panel()->only(['enabled', 'every_minutes', 'keep', 'only_when_used']), 'enabled' => true]);
 });
 step('other games have Settings without a Minecraft section, and no Players page', function () use ($admin) {
     $rust = Server::factory()->create(['owner_id' => $admin->id, 'egg_id' => Egg::factory()->create(['name' => 'Rust', 'features' => []])->id]);
@@ -1367,7 +1366,7 @@ step('Pelican\'s Settings and Startup and the former Minecraft page lead to the 
         throw new RuntimeException("the Settings page gives HTTP $status");
     }
 });
-step('Update pack: the pack card on Settings, then stop, backup, the new version and start, with the outcome in the bell', function () use ($admin) {
+step('Update pack: the Modpack page of the server, then stop, backup, the new version and start, with the outcome in the bell', function () use ($admin) {
     $egg = Egg::factory()->create(['name' => 'Smoke FTB Server', 'features' => ['eula']]);
     $pack = EggVariable::query()->create(['egg_id' => $egg->id, 'name' => 'Modpack', 'description' => '', 'env_variable' => 'FTB_MODPACK_ID', 'default_value' => '135', 'user_viewable' => true, 'user_editable' => true, 'rules' => ['required', 'string'], 'sort' => 1]);
     $version = EggVariable::query()->create(['egg_id' => $egg->id, 'name' => 'Modpack version', 'description' => '', 'env_variable' => 'FTB_MODPACK_VERSION_ID', 'default_value' => '', 'user_viewable' => true, 'user_editable' => true, 'rules' => ['nullable', 'string'], 'sort' => 2]);
@@ -1414,14 +1413,28 @@ step('Update pack: the pack card on Settings, then stop, backup, the new version
     // Filament sends bell messages through the queue; Pelican's queue worker does that on a real panel.
     config(['queue.default' => 'sync']);
     try {
-        // The card on Settings: the newest version and one button. Startup leaves out the version it keeps.
+        // The Modpack page: the newest version and one button. Startup leaves out the version it keeps.
         Filament::setTenant($server);
         $test = Livewire::actingAs($admin)->test(ServerSettings::class);
-        $html = $test->html();
-        foreach (['Smoke Pack', 'Installed 1.5.1', '1.13.1 is out', 'Update to 1.13.1', 'settings-modpack'] as $text) {
+        $html = Livewire::actingAs($admin)->test(ModpackPage::class)->html();
+        foreach (['Smoke Pack', 'Installed 1.5.1', '1.13.1 is out', 'Update to 1.13.1'] as $text) {
             if (! str_contains($html, $text)) {
                 throw new RuntimeException("the pack card does not show: $text");
             }
+        }
+        // The card and the menu say so too; they only know what the page or the scheduler asked before (V71).
+        if (ModpackPage::getNavigationBadge() !== '1.13.1' || PackUpdate::known($server) !== '1.13.1') {
+            throw new RuntimeException('the menu does not show the new version: '.json_encode(ModpackPage::getNavigationBadge()));
+        }
+        // Someone who keeps the version, since a new one can break the world, turns the reminders off and on again.
+        $page = Livewire::actingAs($admin)->test(ModpackPage::class)->call('remind', false);
+        $html = Livewire::actingAs($admin)->test(ModpackPage::class)->html();
+        if (ModpackPage::getNavigationBadge() !== null || app(ToolkitAddon::class)->tileLinks($server) !== [] || ! str_contains($html, 'Remind me again') || ! str_contains($html, 'Update to 1.13.1')) {
+            throw new RuntimeException('the reminders do not go off, or the page hides the update too');
+        }
+        $page->call('remind', true);
+        if (ModpackPage::getNavigationBadge() !== '1.13.1' || count(app(ToolkitAddon::class)->tileLinks($server)) !== 1) {
+            throw new RuntimeException('the reminders do not come back');
         }
         $startup = array_column((array) $test->get('data.startup.variables'), 'env_variable');
         if (in_array('FTB_MODPACK_VERSION_ID', $startup, true) || ! in_array('FTB_MODPACK_ID', $startup, true)) {
@@ -1520,28 +1533,28 @@ step('Server software: other software from the eggs on the panel, after the name
             throw new RuntimeException('Wings cannot be reached');
         }
     };
-    $section = new SoftwareSection;
-    $key = 'data.sections.'.SoftwareSection::KEY.'.';
+    $key = 'software.';
     try {
         // On Settings: what runs now, the types with an egg on the panel, the name to type. Never a proxy or Bedrock.
         Filament::setTenant($server);
         $html = Livewire::actingAs($admin)->test(ServerSettings::class)->html();
-        foreach (['Server software', 'Now: Smoke Paper 1.21.1', 'Type Smoke Software to confirm', 'settings-simplify-toolkit-software-0'] as $text) {
+        foreach (['Server software', 'Now: Smoke Paper 1.21.1', 'Type Smoke Software to confirm', 'Change to Smoke Paper 1.21.1', 'settings-software'] as $text) {
             if (! str_contains($html, $text)) {
                 throw new RuntimeException("Server software does not show: $text");
             }
         }
-        $fill = $section->serverSettingsFill($server);
+        $fill = ServerSoftware::fill($server);
         if ([$fill['type'], $fill['egg'], $fill['version']] !== ['plugins', (string) $paper->id, '1.21.1'] || ! isset(ServerSoftware::eggs()['vanilla'][$vanilla->id])) {
             throw new RuntimeException('Server software does not start at the server: '.json_encode([$fill, ServerSoftware::eggs()]));
         }
-        // An unchanged Save asks nothing; a select sends a number back (SM-B27).
-        if (! $section->serverSettingsSave($server, [...$fill, 'egg' => $paper->id, 'confirm' => null]) || $reinstalled !== 0) {
-            throw new RuntimeException('an unchanged Save reinstalled or asked for the name');
+        // The page's Save never reinstalls; Change to does, and only with the name typed.
+        Livewire::actingAs($admin)->test(ServerSettings::class)->set('software.type', 'vanilla')->set('software.confirm', 'Smoke Software')->call('save');
+        if ($reinstalled !== 0) {
+            throw new RuntimeException('Save reinstalled the server');
         }
         $vanillaState = [...$fill, 'type' => 'vanilla', 'egg' => (string) $vanilla->id, 'version' => '1.21.4'];
         try {
-            $section->serverSettingsSave($server, [...$vanillaState, 'confirm' => 'smoke']);
+            SoftwareSection::change($server, [...$vanillaState, 'confirm' => 'smoke']);
             throw new LogicException('a wrong name was accepted');
         } catch (ValidationException $exception) {
             if (! array_key_exists($key.'confirm', $exception->errors())) {
@@ -1550,11 +1563,11 @@ step('Server software: other software from the eggs on the panel, after the name
         }
         // Running, then stopped without a backup: nothing reinstalls. Create backup is right there.
         $named = [...$vanillaState, 'confirm' => 'smoke software '];
-        if ($section->serverSettingsSave($server, $named) || ServerSoftware::blocked($server) !== 'running') {
+        if (SoftwareSection::change($server, $named) || ServerSoftware::blocked($server) !== 'running') {
             throw new RuntimeException('the software changed while the server ran');
         }
         $wings = 'offline';
-        if ($section->serverSettingsSave($server, $named) || ServerSoftware::blocked($server) !== 'backup' || $reinstalled !== 0) {
+        if (SoftwareSection::change($server, $named) || ServerSoftware::blocked($server) !== 'backup' || $reinstalled !== 0) {
             throw new RuntimeException('the software changed without a recent backup');
         }
         $where = Schema::hasColumn('backups', 'backup_host_id') ? ['backup_host_id' => (int) DB::table('backup_hosts')->value('id')] : ['disk' => 'wings'];
@@ -1562,7 +1575,7 @@ step('Server software: other software from the eggs on the panel, after the name
 
         // A failed reinstall puts the old egg, image and version back.
         $reinstallWorks = false;
-        if ($section->serverSettingsSave($server, $named)) {
+        if (SoftwareSection::change($server, $named)) {
             throw new RuntimeException('a failed reinstall was reported as done');
         }
         $server->refresh();
@@ -1571,7 +1584,7 @@ step('Server software: other software from the eggs on the panel, after the name
         }
         // Now it works: the Vanilla egg, the chosen version, the image for its Java; the jar keeps the egg's default.
         $reinstallWorks = true;
-        if (! $section->serverSettingsSave($server, $named)) {
+        if (! SoftwareSection::change($server, $named)) {
             throw new RuntimeException('the software did not change');
         }
         $now = ServerSoftware::current($server->fresh());

@@ -38,19 +38,19 @@ use Filament\Schemas\Schema;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\HtmlString;
 use Illuminate\Support\Js;
-use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\On;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Simplify\Toolkit\Filament\Components\MotdEditor;
+use Simplify\Toolkit\Filament\Components\SoftwareSection;
 use Simplify\Toolkit\Filament\Server\Actions\RestartActions;
 use Simplify\Toolkit\Services\GameSettings;
 use Simplify\Toolkit\Services\MinecraftFiles;
-use Simplify\Toolkit\Services\PackUpdate;
 use Simplify\Toolkit\Services\PackVersions;
 use Simplify\Toolkit\Services\PropertiesFile;
 use Simplify\Toolkit\Services\RestartReminder;
 use Simplify\Toolkit\Services\ServerIcon;
 use Simplify\Toolkit\Services\ServerKind;
+use Simplify\Toolkit\Services\ServerSoftware;
 use Simplify\Toolkit\Services\SettingsSections;
 use Simplify\Toolkit\Services\Software;
 use Simplify\Toolkit\Services\Web;
@@ -71,7 +71,8 @@ final class ServerSettings extends Page implements HasSchemas
 
     protected static string|\BackedEnum|null $navigationIcon = 'tabler-settings';
 
-    protected static ?int $navigationSort = 9;
+    /** After Pelican's own pages in Simplify's server menu (ADDONS.md, "Server menu"). */
+    protected static ?int $navigationSort = 90;
 
     protected static ?string $slug = 'server-settings';
 
@@ -79,6 +80,9 @@ final class ServerSettings extends Page implements HasSchemas
 
     /** @var array<string, mixed>|null */
     public ?array $data = [];
+
+    /** @var array<string, mixed>|null the choices of Change software (softwareForm) */
+    public ?array $software = [];
 
     /** @var array<string, mixed> the state as last loaded or saved, to tell which parts changed */
     public array $saved = [];
@@ -93,12 +97,6 @@ final class ServerSettings extends Page implements HasSchemas
 
     /** Wings could not be reached: the Minecraft part is never saved, so the file is never overwritten with defaults. */
     public bool $unreachable = false;
-
-    /** The modpack for Update pack, looked up once per request (PackUpdate::pack). */
-    private bool $packLoaded = false;
-
-    /** @var array<string, mixed>|null */
-    private ?array $packInfo = null;
 
     public static function canAccess(): bool
     {
@@ -189,6 +187,9 @@ final class ServerSettings extends Page implements HasSchemas
             'notifications' => $this->notificationState(),
         ]);
         $this->saved = $this->data ?? [];
+        if (SoftwareSection::shown($server)) {
+            $this->getSchema('softwareForm')?->fill(ServerSoftware::fill($server));
+        }
     }
 
     /** @return array<string, mixed> */
@@ -197,9 +198,9 @@ final class ServerSettings extends Page implements HasSchemas
         $server = $this->server();
         $server->ensureVariablesExist();
         $handled = SettingsSections::variables($server);
-        // Update pack keeps the pack's version; a Save of Startup must never put an older one back.
-        if ($this->pack() !== null) {
-            $handled[] = PackVersions::VARIABLE[$this->pack()['key']];
+        // The Modpack page keeps the pack's version; a Save of Startup must never put an older one back.
+        if (ModpackPage::canAccess()) {
+            $handled[] = PackVersions::VARIABLE[ServerKind::forServer($server)['modpack']];
         }
         $variables = [];
         $records = ServerVariable::query()->where('server_id', $server->id)->whereHas('variable')->with('variable')->get()
@@ -248,7 +249,7 @@ final class ServerSettings extends Page implements HasSchemas
             $this->serverSection(),
             ...($this->hasGame() ? $this->gameSections() : []),
             ...($this->hasStartup() ? [$this->startupSection()] : []),
-            ...($this->pack() !== null ? [$this->modpackSection()] : []),
+            ...$this->softwareSection(),
             ...SettingsSections::components($server),
             ...($this->hasNotifications() ? [$this->notificationsSection()] : []),
             $this->limitsSection(),
@@ -263,6 +264,39 @@ final class ServerSettings extends Page implements HasSchemas
             ? [Section::make($this->getTitle())->description($this->getSubheading())->columns($columns)->schema([$contents, $body])]
             // Without Simplify: Pelican's own heading above, and every section its own Filament section.
             : [Grid::make($columns)->schema([$contents, $body])]);
+    }
+
+    /**
+     * Change software has its own state and its own button: it reinstalls the server, so it never goes along with Save,
+     * and choosing something in it is no unsaved change of the settings (V71).
+     */
+    public function softwareForm(Schema $schema): Schema
+    {
+        $server = $this->server();
+
+        return $schema->statePath('software')->model($server)
+            ->components(SoftwareSection::shown($server) ? SoftwareSection::steps($server) : []);
+    }
+
+    /** @return list<Section> */
+    private function softwareSection(): array
+    {
+        $server = $this->server();
+
+        return SoftwareSection::shown($server) ? [SoftwareSection::make($server, fn () => $this->getSchema('softwareForm'))
+            ->extraAttributes(SettingsSections::anchor('settings-software', 'software'))->contained(! self::withCore())] : [];
+    }
+
+    /** The button at the end of Change software. */
+    public function changeSoftware(): void
+    {
+        $server = $this->server();
+        abort_unless(ServerSoftware::canUse($server), 403);
+        $state = $this->getSchema('softwareForm')?->getState() ?? [];
+        if (SoftwareSection::change($server, $state)) {
+            // The console follows the installation, as after Reinstall.
+            $this->redirect(Console::getUrl());
+        }
     }
 
     private function serverSection(): Section
@@ -404,82 +438,6 @@ final class ServerSettings extends Page implements HasSchemas
             ]);
     }
 
-    /**
-     * The modpack this server runs with its versions, for Update pack; null when it runs none, the pack site knows no
-     * versions or the person may not reinstall. Once per request.
-     *
-     * @return array<string, mixed>|null
-     */
-    private function pack(): ?array
-    {
-        if ($this->packLoaded === false) {
-            $this->packLoaded = true;
-            try {
-                $this->packInfo = PackUpdate::canUse($this->server()) ? PackUpdate::pack($this->server()) : null;
-            } catch (Throwable $error) {
-                report($error);
-                $this->packInfo = null;
-            }
-        }
-
-        return $this->packInfo;
-    }
-
-    /** Update pack: the pack, its newest version and one button; the server stops, is backed up, updated and started. */
-    private function modpackSection(): Section
-    {
-        $server = $this->server();
-        $t = fn (string $key, array $replace = []) => __('simplify-toolkit::modpack.'.$key, $replace);
-
-        return Section::make($t('title'))->icon('tabler-packages')
-            ->extraAttributes(SettingsSections::anchor('settings-modpack', 'software'))->contained(! self::withCore())
-            ->schema([Actions::make([
-                Action::make('updatePack')
-                    ->view('simplify-toolkit::components.pack-update')
-                    ->viewData(function () use ($server): array {
-                        // While the page is open, each refresh moves the update too (the scheduler does it otherwise).
-                        if (PackUpdate::running($server)) {
-                            PackUpdate::advance($server);
-                            $this->packLoaded = false;
-                        }
-
-                        return ['pack' => $this->pack(), 'progress' => PackUpdate::current($server), 'running' => PackUpdate::running($server)];
-                    })
-                    ->disabled(fn () => PackUpdate::running($server))
-                    ->modalHeading(fn () => $t('heading', ['pack' => $this->pack()['title'] ?? '']))
-                    ->modalDescription($t('steps'))
-                    ->modalIcon('tabler-refresh')
-                    ->modalWidth('md')
-                    ->modalSubmitActionLabel($t('update_pack'))
-                    ->fillForm(fn () => ['version' => (string) ($this->pack()['newest'] ?? ''), 'restart' => true])
-                    ->schema([
-                        Select::make('version')->label($t('version'))->required()->selectablePlaceholder(false)
-                            ->options(function () use ($t): array {
-                                $pack = $this->pack() ?? ['versions' => [], 'newest' => null, 'installed' => null];
-                                $options = [];
-                                foreach ($pack['versions'] as $id => $label) {
-                                    $options[(string) $id] = match ((string) $id) {
-                                        (string) $pack['newest'] => $t('newest', ['version' => $label]),
-                                        (string) $pack['installed'] => $t('installed_option', ['version' => $label]),
-                                        default => $label,
-                                    };
-                                }
-
-                                return $options;
-                            }),
-                        Toggle::make('restart')->label($t('restart')),
-                    ])
-                    ->action(function (array $data, Action $action) use ($server): void {
-                        try {
-                            PackUpdate::begin($server, user(), (string) ($data['version'] ?? ''), (bool) ($data['restart'] ?? true));
-                        } catch (ValidationException $exception) {
-                            Notification::make()->warning()->title((string) collect($exception->errors())->flatten()->first())->send();
-                            $action->halt();
-                        }
-                    }),
-            ])]);
-    }
-
     /** The start command with its variables filled in, as Pelican's preview shows it. */
     private function startupPreview(): string
     {
@@ -548,8 +506,8 @@ final class ServerSettings extends Page implements HasSchemas
         if ($this->hasStartup()) {
             $list[] = ['id' => 'settings-startup', 'label' => trans('server/startup.title'), 'icon' => 'tabler-player-play', 'part' => 'advanced'];
         }
-        if ($this->pack() !== null) {
-            $list[] = ['id' => 'settings-modpack', 'label' => __('simplify-toolkit::modpack.title'), 'icon' => 'tabler-packages', 'part' => 'software'];
+        if (SoftwareSection::shown($this->server())) {
+            $list[] = ['id' => 'settings-software', 'label' => __('simplify-toolkit::software.title'), 'icon' => 'tabler-replace', 'part' => 'software'];
         }
         array_push($list, ...SettingsSections::contents($this->server()));
         if ($this->hasNotifications()) {

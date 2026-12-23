@@ -6,6 +6,7 @@ return [
     'title' => 'Serverio programinė įranga',
     'now' => 'Dabar: :software',
     'change' => 'Keisti programinę įrangą',
+    'change_to' => 'Keisti į :software',
     'change_help' => 'Kita programinė įranga, kita Minecraft versija ar kitas modpack.',
     'steps' => [
         'choose' => 'Pasirinkti',

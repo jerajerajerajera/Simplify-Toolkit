@@ -6,6 +6,7 @@ return [
     'title' => '서버 소프트웨어',
     'now' => '현재: :software',
     'change' => '소프트웨어 변경',
+    'change_to' => ':software(으)로 변경',
     'change_help' => '다른 소프트웨어, 다른 Minecraft 버전 또는 다른 모드팩.',
     'steps' => [
         'choose' => '선택',

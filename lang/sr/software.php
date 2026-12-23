@@ -6,6 +6,7 @@ return [
     'title' => 'Софтвер сервера',
     'now' => 'Сада: :software',
     'change' => 'Промени софтвер',
+    'change_to' => 'Промени у :software',
     'change_help' => 'Други софтвер, друга верзија Minecrafta или други модпак.',
     'steps' => [
         'choose' => 'Избор',

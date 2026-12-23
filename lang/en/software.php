@@ -6,6 +6,7 @@ return [
     'title' => 'Server software',
     'now' => 'Now: :software',
     'change' => 'Change software',
+    'change_to' => 'Change to :software',
     'change_help' => 'Other software, another Minecraft version or another modpack.',
     'steps' => [
         'choose' => 'Choose',

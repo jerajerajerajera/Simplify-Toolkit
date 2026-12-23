@@ -18,6 +18,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Validation\ValidationException;
 use RuntimeException;
 use Simplify\Toolkit\Models\PackUpdateState;
+use Simplify\Toolkit\Models\ServerChoice;
 use Throwable;
 
 /**
@@ -89,8 +90,12 @@ final class PackUpdate
         }
         $variables = self::variables($server);
         $key = $modpack === 'curseforge' ? (Keys::get(Keys::CURSEFORGE, null) ?? '') : '';
-        $versions = Cache::remember('simplify-toolkit.pack-versions.'.md5($modpack.($variables['PROJECT_ID'] ?? '').($variables['FTB_MODPACK_ID'] ?? '').$key), 1800,
-            fn () => PackVersions::of($modpack, $variables, $key));
+        $cache = self::cacheKey($modpack, $variables, $key);
+        $versions = Cache::remember($cache, 1800, fn () => PackVersions::of($modpack, $variables, $key));
+        if ($versions !== []) {
+            // For the card and the menu, which never ask the pack site themselves (known()).
+            Cache::put($cache.'.known', $versions, 86400);
+        }
         $info = Modpack::of($server);
         if ($versions === [] || $info === null) {
             return null;
@@ -105,6 +110,87 @@ final class PackUpdate
             'versions' => $versions,
             'newest' => (string) array_key_first($versions),
         ];
+    }
+
+    /** Whether this server runs a pack from a site Toolkit knows; from the database only, for the menu. */
+    public static function isPack(Server $server): bool
+    {
+        $modpack = ServerKind::forServer($server)['modpack'];
+
+        return isset(PackVersions::VARIABLE[$modpack]) && (self::variables($server)[ServerSoftware::PACK_VARIABLE[$modpack]] ?? '') !== '';
+    }
+
+    /**
+     * The version an update would install ("1.8.4"), or null without one. Only from what is known already: the Modpack
+     * page and the scheduler ask the pack site (refreshAll), a card or a menu never does. Null too while the reminders
+     * of this server are off (remind()).
+     */
+    public static function known(Server $server): ?string
+    {
+        $version = self::knownVersion($server);
+
+        return $version !== null && self::reminds($server) ? $version : null;
+    }
+
+    /** Whether the card and the menu say that a new version is out; the Modpack page always does. */
+    public static function reminds(Server $server): bool
+    {
+        // Null without a row, or before the column is there: reminders are on.
+        return ServerChoice::query()->where('server_id', $server->id)->first()?->pack_reminders !== false;
+    }
+
+    /** Someone who may update the pack turns the reminders of this server off (a new version can break a world) or on. */
+    public static function remind(Server $server, bool $on): void
+    {
+        abort_unless(self::canUse($server), 403);
+        ServerChoice::query()->updateOrCreate(['server_id' => $server->id], ['pack_reminders' => $on]);
+    }
+
+    private static function knownVersion(Server $server): ?string
+    {
+        if (self::$source !== null) {
+            $pack = (self::$source)($server);
+
+            return $pack !== null && self::newer($pack) ? (string) $pack['versions'][$pack['newest']] : null;
+        }
+        $modpack = ServerKind::forServer($server)['modpack'];
+        if (! isset(PackVersions::VARIABLE[$modpack])) {
+            return null;
+        }
+        $variables = self::variables($server);
+        $versions = Cache::get(self::cacheKey($modpack, $variables, $modpack === 'curseforge' ? (Keys::get(Keys::CURSEFORGE, null) ?? '') : '').'.known');
+        if (! is_array($versions) || $versions === []) {
+            return null;
+        }
+        $newest = (string) array_key_first($versions);
+        $installed = $variables[PackVersions::VARIABLE[$modpack]] ?? '';
+
+        return self::newer(['newest' => $newest, 'installed' => $installed !== '' ? $installed : null, 'versions' => $versions]) ? (string) $versions[$newest] : null;
+    }
+
+    /** Every hour, from the scheduler: which packs have a new version, so cards and menus know without asking. */
+    public static function refreshAll(): int
+    {
+        $asked = 0;
+        foreach (Server::query()->with(['egg', 'variables'])->whereNull('status')->lazyById(50) as $server) {
+            if (! self::isPack($server)) {
+                continue;
+            }
+            try {
+                self::pack($server);
+            } catch (Throwable $exception) {
+                report($exception);
+            }
+            $asked++;
+        }
+
+        return $asked;
+    }
+
+    /** @param  array<string, string>  $variables */
+    private static function cacheKey(string $modpack, array $variables, string $key): string
+    {
+        return 'simplify-toolkit.pack-versions.'.md5($modpack.($variables['PROJECT_ID'] ?? '').($variables['FTB_MODPACK_ID'] ?? '').$key);
     }
 
     /** Who may update the pack: reinstall and make backups on this server. */

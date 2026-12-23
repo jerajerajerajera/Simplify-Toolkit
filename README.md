@@ -37,15 +37,19 @@ the [Simplify](https://github.com/jerajerajerajera/Simplify) core. New tools are
   EULA, without editing `server.properties`.
 - After a change, also a file saved in Pelican's file manager, the server shows Restart needed with Restart now,
   Restart in a few minutes or Dismiss.
-- On a modpack server (Modrinth, CurseForge, FTB): **Update pack**. The pack, the version it runs and the newest, with
-  one button. It stops the server, makes a backup, installs the version and starts the server again; the steps show on
-  the page and the outcome comes in the bell. It runs from Pelican's scheduler, so no queue worker is needed. If the
-  server does not stop or the backup fails, nothing changes.
 - **Server software** on a Minecraft Java server: other software, another Minecraft version or a modpack, from the eggs
   on the panel. It needs the server stopped, a recent backup (**Create backup** is right there when one is missing) and
   the server's name typed. The server is reinstalled; its worlds and files stay, and if it fails the old settings come
-  back. A copy of the old settings is kept under `storage/app/simplify-toolkit/software/`.
+  back. The button says what it does ("Change to Paper 1.21.4"); Save never reinstalls. A copy of the old settings is kept under `storage/app/simplify-toolkit/software/`.
 - Other add-ons can add their own sections to this page.
+
+### Modpack
+
+A server with a modpack (Modrinth, CurseForge, FTB) has a page **Modpack** in its menu: the pack, the version it runs and
+the newest, with one button. **Update to …** stops the server, makes a backup, installs the version and starts the server
+again; the steps show on the page and the outcome comes in the bell. It runs from Pelican's scheduler, so no queue worker
+is needed. If the server does not stop or the backup fails, nothing changes. With Simplify, a new version also shows on the
+server's card and in the menu; **Don't remind me** turns that off for a server whose pack should stay as it is.
 
 ### Players (Minecraft)
 
@@ -84,7 +88,8 @@ server list on your website (event `simplify.embed.server`). Automatic backups i
 server menu, and Toolkit also shows up in Simplify's add-on list. From Simplify 2.0 (add-on API 9) Pelican's Settings
 and Startup leave the server menu, since Toolkit's Settings page holds them. From Simplify 2.0 (add-on API 8) the panel's
 CurseForge key and automatic backups are Toolkit's section of Simplify settings › Add-ons; Toolkit's own settings page
-then leaves the menu.
+then leaves the menu. From add-on API 19 they stand at their subject in the Admin menu: Servers › Defaults for new servers,
+Servers › Player counts and Connections › CurseForge & Steam.
 
 With [Simplify Explain](https://github.com/jerajerajerajera/Simplify-Explain) installed, a plugin that was switched
 off after a start gets Explain's question button next to the reason (render hook `simplify::problem.actions`, id

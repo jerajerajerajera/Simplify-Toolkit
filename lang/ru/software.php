@@ -6,6 +6,7 @@ return [
     'title' => 'ПО сервера',
     'now' => 'Сейчас: :software',
     'change' => 'Сменить ПО',
+    'change_to' => 'Сменить на :software',
     'change_help' => 'Другое ПО, другая версия Minecraft или другой модпак.',
     'steps' => [
         'choose' => 'Выбор',

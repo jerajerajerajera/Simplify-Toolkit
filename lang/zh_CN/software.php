@@ -6,6 +6,7 @@ return [
     'title' => '服务器软件',
     'now' => '当前：:software',
     'change' => '更换软件',
+    'change_to' => '更换为 :software',
     'change_help' => '其他软件、其他 Minecraft 版本或其他整合包。',
     'steps' => [
         'choose' => '选择',

@@ -6,6 +6,7 @@ return [
     'title' => 'ПЗ сервера',
     'now' => 'Цяпер: :software',
     'change' => 'Змяніць ПЗ',
+    'change_to' => 'Змяніць на :software',
     'change_help' => 'Іншае ПЗ, іншая версія Minecraft або іншы модпак.',
     'steps' => [
         'choose' => 'Выбар',

@@ -14,6 +14,7 @@ use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\ToggleButtons;
 use Filament\Notifications\Notification;
 use Filament\Schemas\Components\Actions;
+use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\Group;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Text;
@@ -30,130 +31,126 @@ use Throwable;
 
 /**
  * Server software on Toolkit's Settings page of a Minecraft server: other software, version or modpack, from the eggs
- * that are on the panel. Saved with the page's one Save, after the server name is typed. Where a recent backup is
- * missing, Create backup sits right next to that message. A source of SettingsSections (tag
- * 'simplify.server-settings-sections'), so its state is at data.sections.simplify-toolkit-software.
+ * that are on the panel. Three steps (choose, backup, confirm) that end with a button of their own, "Change to …",
+ * because it reinstalls the server: it never goes along with the page's Save (V71). Where a recent backup is missing,
+ * Create backup sits right next to that message. Its state is the page's $software (ServerSettings::softwareForm).
  */
 final class SoftwareSection
 {
-    public const KEY = 'simplify-toolkit-software';
-
     private const ICONS = ['vanilla' => 'tabler-cube', 'plugins' => 'tabler-plug', 'mods' => 'tabler-puzzle', 'modpack' => 'tabler-packages'];
 
-    public function serverSettingsKey(): string
+    public static function shown(Server $server): bool
     {
-        return self::KEY;
+        return ServerSoftware::canUse($server) && ! PackUpdate::running($server);
     }
 
-    /** @return list<Section> */
-    public function serverSettingsSections(Server $server): array
+    /** The section on the Settings page: what runs now, and the steps once "Change software" is pressed. */
+    public static function make(Server $server, Closure $steps): Section
     {
-        if (! ServerSoftware::canUse($server) || PackUpdate::running($server)) {
-            return [];
-        }
-        $t = fn (string $key, array $replace = []) => __('simplify-toolkit::software.'.$key, $replace);
-
-        $step = fn (int $number, string $key) => Text::make(new HtmlString('<span class="tk-step"><b>'.$number.'</b>'.e($t('steps.'.$key)).'</span>'))->columnSpanFull();
-
-        return [Section::make($t('title'))
-            ->description(fn () => $t('now', ['software' => ServerSoftware::now($server)]))
+        return Section::make(self::t('title'))
+            ->description(fn () => self::t('now', ['software' => ServerSoftware::now($server)]))
             ->icon('tabler-replace')
-            ->schema([
-                // Closed until "Change software" is pressed: on a modpack server Update pack above is the usual way.
-                Group::make([
-                    View::make('simplify-toolkit::components.software-change'),
-                    Group::make([
-                        $step(1, 'choose'),
-                        ToggleButtons::make('type')
-                            ->hiddenLabel()
-                            ->options(fn () => self::types($server, $t))
-                            ->icons(self::ICONS)
-                            ->inline()
-                            ->required()
-                            ->live()
-                            ->afterStateUpdated(function (Set $set, ?string $state) use ($server): void {
-                                $fill = ServerSoftware::fill($server);
-                                $eggs = ServerSoftware::eggs()[(string) $state] ?? [];
-                                $set('egg', $state === $fill['type'] ? $fill['egg'] : (string) (array_key_first($eggs) ?? ''));
-                                $set('pack', $state === $fill['type'] ? $fill['pack'] : '');
-                                $set('pack_version', $state === $fill['type'] ? $fill['pack_version'] : '');
-                            })
-                            ->columnSpanFull(),
-                        Select::make('egg')
-                            ->label($t('egg'))
-                            ->helperText($t('egg_help'))
-                            ->options(fn (Get $get) => ServerSoftware::eggs()[(string) $get('type')] ?? [])
-                            ->native(false)
-                            ->selectablePlaceholder(false)
-                            ->required()
-                            ->live(),
-                        Select::make('version')
-                            ->label($t('version'))
-                            ->options(fn () => ServerSoftware::releases())
-                            ->searchable()
-                            ->native(false)
-                            ->visible(fn (Get $get) => $get('type') !== 'modpack')
-                            ->required(fn (Get $get) => $get('type') !== 'modpack')
-                            ->live(),
-                        TextInput::make('pack')
-                            ->label($t('pack'))
-                            ->helperText($t('pack_help'))
-                            ->placeholder('fabulously-optimized')
-                            ->maxLength(200)
-                            ->visible(fn (Get $get) => $get('type') === 'modpack')
-                            ->required(fn (Get $get) => $get('type') === 'modpack')
-                            ->live(debounce: 600),
-                        Select::make('pack_version')
-                            ->label($t('pack_version'))
-                            ->options(fn (Get $get) => ServerSoftware::packVersions(ServerSoftware::site((int) $get('egg')), (string) $get('pack')))
-                            ->placeholder($t('pack_newest'))
-                            ->native(false)
-                            ->visible(fn (Get $get) => $get('type') === 'modpack')
-                            ->live(),
-                        $step(2, 'backup'),
-                        ...self::backupNeeded($server),
-                        $step(3, 'confirm'),
-                        TextInput::make('confirm')
-                            ->label($t('confirm', ['name' => $server->name]))
-                            ->helperText($t('warning'))
-                            ->placeholder($server->name)
-                            ->autocomplete('off')
-                            ->live(debounce: 300)
-                            ->columnSpanFull(),
-                    ])->columns(['default' => 1, 'md' => 2])->extraAttributes(['x-show' => 'changing', 'x-cloak' => true, 'class' => 'tk-software-steps']),
-                ])->extraAttributes(['x-data' => '{ changing: false }']),
-            ])];
+            ->schema([View::make('simplify-toolkit::components.software-change')->viewData(['steps' => $steps])]);
     }
 
-    /** @return array<string, mixed> */
-    public function serverSettingsFill(Server $server): array
+    /** @return list<Component> */
+    public static function steps(Server $server): array
     {
-        return ServerSoftware::canUse($server) ? ServerSoftware::fill($server) : [];
+        $step = fn (int $number, string $key) => Text::make(new HtmlString('<span class="tk-step"><b>'.$number.'</b>'.e(self::t('steps.'.$key)).'</span>'))->columnSpanFull();
+
+        return [Group::make([
+            $step(1, 'choose'),
+            ToggleButtons::make('type')
+                ->hiddenLabel()
+                ->options(fn () => self::types($server))
+                ->icons(self::ICONS)
+                ->inline()
+                ->required()
+                ->live()
+                ->afterStateUpdated(function (Set $set, ?string $state) use ($server): void {
+                    $fill = ServerSoftware::fill($server);
+                    $eggs = ServerSoftware::eggs()[(string) $state] ?? [];
+                    $set('egg', $state === $fill['type'] ? $fill['egg'] : (string) (array_key_first($eggs) ?? ''));
+                    $set('pack', $state === $fill['type'] ? $fill['pack'] : '');
+                    $set('pack_version', $state === $fill['type'] ? $fill['pack_version'] : '');
+                })
+                ->columnSpanFull(),
+            Select::make('egg')
+                ->label(self::t('egg'))
+                ->helperText(self::t('egg_help'))
+                ->options(fn (Get $get) => ServerSoftware::eggs()[(string) $get('type')] ?? [])
+                ->native(false)
+                ->selectablePlaceholder(false)
+                ->required()
+                ->live(),
+            Select::make('version')
+                ->label(self::t('version'))
+                ->options(fn () => ServerSoftware::releases())
+                ->searchable()
+                ->native(false)
+                ->visible(fn (Get $get) => $get('type') !== 'modpack')
+                ->required(fn (Get $get) => $get('type') !== 'modpack')
+                ->live(),
+            TextInput::make('pack')
+                ->label(self::t('pack'))
+                ->helperText(self::t('pack_help'))
+                ->placeholder('fabulously-optimized')
+                ->maxLength(200)
+                ->visible(fn (Get $get) => $get('type') === 'modpack')
+                ->required(fn (Get $get) => $get('type') === 'modpack')
+                ->live(debounce: 600),
+            Select::make('pack_version')
+                ->label(self::t('pack_version'))
+                ->options(fn (Get $get) => ServerSoftware::packVersions(ServerSoftware::site((int) $get('egg')), (string) $get('pack')))
+                ->placeholder(self::t('pack_newest'))
+                ->native(false)
+                ->visible(fn (Get $get) => $get('type') === 'modpack')
+                ->live(),
+            $step(2, 'backup'),
+            ...self::backupNeeded($server),
+            $step(3, 'confirm'),
+            TextInput::make('confirm')
+                ->label(self::t('confirm', ['name' => $server->name]))
+                ->helperText(self::t('warning'))
+                ->placeholder($server->name)
+                ->autocomplete('off')
+                ->live(debounce: 300)
+                ->columnSpanFull(),
+            Actions::make([
+                // By its name, never "Save": this one reinstalls the server.
+                Action::make('changeSoftware')
+                    ->button()
+                    ->label(fn (Get $get) => self::t('change_to', ['software' => ServerSoftware::describe([
+                        'type' => $get('type'), 'egg' => $get('egg'), 'version' => $get('version'), 'pack' => $get('pack'),
+                    ])]))
+                    ->icon('tabler-replace')
+                    ->disabled(fn (Get $get) => ! ConfirmName::matches((string) $server->name, (string) $get('confirm')))
+                    ->action('changeSoftware'),
+            ])->columnSpanFull(),
+        ])->columns(['default' => 1, 'md' => 2])->extraAttributes(['class' => 'tk-software-steps'])];
     }
 
     /**
      * Reinstalls with the chosen software, checked first: the server name typed, the server stopped and a recent
-     * backup. Errors are on data.sections.simplify-toolkit-software.<field>.
+     * backup. Errors are on software.<field>.
      *
      * @param  array<string, mixed>  $state
      */
-    public function serverSettingsSave(Server $server, array $state): bool
+    public static function change(Server $server, array $state): bool
     {
-        if (! ServerSoftware::canUse($server) || ! ServerSoftware::changed($server, $state)) {
-            return true;
+        if (! ServerSoftware::canUse($server)) {
+            return false;
         }
-        $t = fn (string $key, array $replace = []) => __('simplify-toolkit::software.'.$key, $replace);
-        $field = fn (string $name) => 'data.sections.'.self::KEY.'.'.$name;
         if (! ConfirmName::matches((string) $server->name, (string) ($state['confirm'] ?? ''))) {
-            throw ValidationException::withMessages([$field('confirm') => $t('wrong_name')]);
+            throw ValidationException::withMessages(['software.confirm' => self::t('wrong_name')]);
         }
         $startup = ServerSoftware::startup($state, ServerSoftware::current($server)['environment']);
         if (is_string($startup)) {
-            throw ValidationException::withMessages([$field($startup) => $t('invalid.'.$startup)]);
+            throw ValidationException::withMessages(['software.'.$startup => self::t('invalid.'.$startup)]);
         }
         $blocked = ServerSoftware::blocked($server);
         if ($blocked !== null) {
-            Notification::make()->title($t('blocked.'.$blocked))->warning()->send();
+            Notification::make()->title(self::t('blocked.'.$blocked))->warning()->send();
 
             return false;
         }
@@ -161,11 +158,11 @@ final class SoftwareSection
             ServerSoftware::apply($server, $startup);
         } catch (Throwable $exception) {
             report($exception);
-            Notification::make()->title($t('failed'))->danger()->send();
+            Notification::make()->title(self::t('failed'))->danger()->send();
 
             return false;
         }
-        Notification::make()->title($t('installing'))->success()->send();
+        Notification::make()->title(self::t('installing'))->success()->send();
 
         return true;
     }
@@ -175,14 +172,14 @@ final class SoftwareSection
      *
      * @return array<string, string>
      */
-    private static function types(Server $server, Closure $t): array
+    private static function types(Server $server): array
     {
         $eggs = ServerSoftware::eggs();
         $own = ServerSoftware::type($server);
         $types = [];
         foreach (ServerSoftware::TYPES as $type) {
             if ($eggs[$type] !== [] || $type === $own) {
-                $types[$type] = $t('types.'.$type);
+                $types[$type] = self::t('types.'.$type);
             }
         }
 
@@ -195,29 +192,34 @@ final class SoftwareSection
         if (! user()?->can(SubuserPermission::BackupCreate, $server)) {
             return [];
         }
-        $t = fn (string $key, array $replace = []) => __('simplify-toolkit::software.'.$key, $replace);
 
         return [Actions::make([
             Action::make('toolkitCreateBackup')
                 ->view('simplify-toolkit::components.backup-needed')
                 ->viewData(fn (): array => ['state' => ServerSoftware::backupState($server), 'server' => $server])
                 ->disabled(fn () => ServerSoftware::backupState($server) === 'running')
-                ->action(function () use ($server, $t): void {
+                ->action(function () use ($server): void {
                     try {
                         // TK-B29: full or off, this is the one extra backup; the limit stays.
-                        BackupRoom::make($server, $t('backup_name'));
+                        BackupRoom::make($server, self::t('backup_name'));
                     } catch (TooManyBackupsException) {
                         Notification::make()->warning()->title(BackupRoom::message($server->refresh(), 'software'))->send();
 
                         return;
                     } catch (Throwable $exception) {
                         report($exception);
-                        Notification::make()->danger()->title($t('backup.failed'))->send();
+                        Notification::make()->danger()->title(self::t('backup.failed'))->send();
 
                         return;
                     }
-                    Notification::make()->success()->title($t('backup.started'))->send();
+                    Notification::make()->success()->title(self::t('backup.started'))->send();
                 }),
         ])->columnSpanFull()];
+    }
+
+    /** @param  array<string, string>  $replace */
+    private static function t(string $key, array $replace = []): string
+    {
+        return __('simplify-toolkit::software.'.$key, $replace);
     }
 }

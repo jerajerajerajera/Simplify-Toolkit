@@ -6,6 +6,7 @@ return [
     'title' => 'Software serveru',
     'now' => 'Nyní: :software',
     'change' => 'Změnit software',
+    'change_to' => 'Změnit na :software',
     'change_help' => 'Jiný software, jiná verze Minecraftu nebo jiný modpack.',
     'steps' => [
         'choose' => 'Vybrat',

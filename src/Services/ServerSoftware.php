@@ -149,6 +149,19 @@ final class ServerSoftware
         return trim((string) ($state['confirm'] ?? '')) !== '';
     }
 
+    /**
+     * What a choice installs, for the button that does it: "Paper 1.21.4", or a modpack's egg and pack.
+     *
+     * @param  array<string, mixed>  $state
+     */
+    public static function describe(array $state): string
+    {
+        $type = (string) ($state['type'] ?? '');
+        $name = self::eggs()[$type][(int) ($state['egg'] ?? 0)] ?? '';
+
+        return $type === 'modpack' ? ((string) ($state['pack'] ?? '') !== '' ? trim((string) $state['pack']) : $name) : trim($name.' '.($state['version'] ?? ''));
+    }
+
     /** Why the software cannot be changed now (a key under software.blocked), or null. */
     public static function blocked(Server $server): ?string
     {
