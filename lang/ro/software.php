@@ -6,6 +6,7 @@ return [
     'title' => 'Software server',
     'now' => 'Acum: :software',
     'change' => 'Schimbă software-ul',
+    'change_to' => 'Schimbă la :software',
     'change_help' => 'Alt software, altă versiune Minecraft sau alt modpack.',
     'steps' => [
         'choose' => 'Alege',

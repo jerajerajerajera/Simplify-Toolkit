@@ -6,6 +6,7 @@ return [
     'title' => 'Serverprogramvara',
     'now' => 'Nu: :software',
     'change' => 'Byt programvara',
+    'change_to' => 'Byt till :software',
     'change_help' => 'Annan programvara, en annan Minecraft-version eller ett annat modpack.',
     'steps' => [
         'choose' => 'Välj',

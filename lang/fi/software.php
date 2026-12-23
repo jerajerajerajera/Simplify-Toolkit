@@ -6,6 +6,7 @@ return [
     'title' => 'Palvelinohjelmisto',
     'now' => 'Nyt: :software',
     'change' => 'Vaihda ohjelmisto',
+    'change_to' => 'Vaihda: :software',
     'change_help' => 'Muu ohjelmisto, toinen Minecraft-versio tai toinen modipaketti.',
     'steps' => [
         'choose' => 'Valitse',

@@ -6,6 +6,7 @@ return [
     'title' => 'Perangkat lunak server',
     'now' => 'Sekarang: :software',
     'change' => 'Ganti perangkat lunak',
+    'change_to' => 'Ganti ke :software',
     'change_help' => 'Perangkat lunak lain, versi Minecraft lain, atau modpack lain.',
     'steps' => [
         'choose' => 'Pilih',

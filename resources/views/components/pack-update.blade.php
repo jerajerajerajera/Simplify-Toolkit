@@ -4,11 +4,12 @@
     $t = fn (string $key, array $replace = []) => __('simplify-toolkit::modpack.'.$key, $replace);
     $newer = $pack !== null && \Simplify\Toolkit\Services\PackUpdate::newer($pack);
     $newestLabel = $pack !== null && $pack['newest'] !== null ? ($pack['versions'][$pack['newest']] ?? $pack['newest']) : null;
+    $server = \Filament\Facades\Filament::getTenant();
+    $reminds = ! $newer || ! $server instanceof \App\Models\Server || \Simplify\Toolkit\Services\PackUpdate::reminds($server);
     $stages = ['stopping', 'backup', 'installing', 'starting'];
     $stage = $progress['stage'] ?? null;
     $recent = $progress !== null && time() - (int) ($progress['since'] ?? 0) < 900;
     // TK-B29: backups full or off: the update makes one extra backup above the limit, and says so.
-    $server = \Filament\Facades\Filament::getTenant();
     $room = $server instanceof \App\Models\Server && ! $running ? \Simplify\Toolkit\Services\BackupRoom::state($server) : 'ok';
     $extra = $room === 'ok' || \Simplify\Toolkit\Services\BackupRoom::canMake($server);
 @endphp
@@ -26,7 +27,10 @@
             @endif
         </div>
         @unless ($running)
-            <x-filament::button :color="$newer ? 'primary' : 'gray'" icon="tabler-refresh" wire:click="{{ $action->getLivewireClickHandler() }}" wire:loading.attr="disabled" :disabled="$action->isDisabled() || ! $extra">
+            @if ($newer)
+                <x-filament::button color="gray" :icon="$reminds ? 'tabler-bell-off' : 'tabler-bell'" wire:click="remind({{ $reminds ? 'false' : 'true' }})" wire:loading.attr="disabled">{{ $t($reminds ? 'remind_off' : 'remind_on') }}</x-filament::button>
+            @endif
+            <x-filament::button :color="$newer && $reminds ? 'primary' : 'gray'" icon="tabler-refresh" wire:click="{{ $action->getLivewireClickHandler() }}" wire:loading.attr="disabled" :disabled="$action->isDisabled() || ! $extra">
                 @if ($room !== 'ok')
                     {{ $newer ? __('simplify-toolkit::backup.backup_update_to', ['version' => $newestLabel]) : __('simplify-toolkit::backup.backup_update') }}
                 @else
@@ -56,6 +60,9 @@
         <p class="tk-pack-help tk-pack-failed" role="status">{{ $t('failed.'.($progress['reason'] ?? 'error'), ['pack' => $progress['title']]) }}</p>
     @else
         <p class="tk-pack-help">{{ $t('help') }}</p>
+    @endif
+    @if (! $running && ! $reminds)
+        <p class="tk-pack-help" role="status">{{ $t('reminders_off') }}</p>
     @endif
     @if ($room !== 'ok')
         @include('simplify-toolkit::components.backup-room', ['server' => $server, 'for' => 'update'])

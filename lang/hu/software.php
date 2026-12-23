@@ -6,6 +6,7 @@ return [
     'title' => 'Szerverszoftver',
     'now' => 'Most: :software',
     'change' => 'Szoftver cseréje',
+    'change_to' => 'Váltás erre: :software',
     'change_help' => 'Más szoftver, másik Minecraft-verzió vagy másik modpack.',
     'steps' => [
         'choose' => 'Választás',

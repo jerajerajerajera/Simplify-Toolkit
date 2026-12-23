@@ -6,6 +6,7 @@ return [
     'title' => 'Serversoftware',
     'now' => 'Nu: :software',
     'change' => 'Skift software',
+    'change_to' => 'Skift til :software',
     'change_help' => 'Anden software, en anden Minecraft-version eller en anden modpack.',
     'steps' => [
         'choose' => 'Vælg',

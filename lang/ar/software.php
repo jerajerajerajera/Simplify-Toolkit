@@ -6,6 +6,7 @@ return [
     'title' => 'برنامج الخادم',
     'now' => 'الآن: :software',
     'change' => 'تغيير البرنامج',
+    'change_to' => 'التغيير إلى :software',
     'change_help' => 'برنامج آخر أو إصدار آخر من Minecraft أو حزمة مودات أخرى.',
     'steps' => [
         'choose' => 'اختيار',

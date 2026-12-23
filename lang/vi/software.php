@@ -6,6 +6,7 @@ return [
     'title' => 'Phần mềm máy chủ',
     'now' => 'Hiện tại: :software',
     'change' => 'Đổi phần mềm',
+    'change_to' => 'Đổi sang :software',
     'change_help' => 'Phần mềm khác, phiên bản Minecraft khác hoặc modpack khác.',
     'steps' => [
         'choose' => 'Chọn',

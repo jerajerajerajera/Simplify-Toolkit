@@ -14,7 +14,6 @@ use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 use Livewire\Livewire;
-use Simplify\Toolkit\Filament\Components\SoftwareSection;
 use Simplify\Toolkit\Livewire\CurseForgeConnection;
 use Simplify\Toolkit\Livewire\ToolkitSettingsForm;
 use Simplify\Toolkit\Services\AutomaticBackups;
@@ -22,7 +21,6 @@ use Simplify\Toolkit\Services\EmbedDetails;
 use Simplify\Toolkit\Services\PackUpdate;
 use Simplify\Toolkit\Services\QuickCommands;
 use Simplify\Toolkit\Services\RestartReminder;
-use Simplify\Toolkit\Services\SettingsSections;
 use Simplify\Toolkit\Services\ToolkitProblems;
 use Simplify\Toolkit\ToolkitAddon;
 use Throwable;
@@ -35,8 +33,6 @@ final class ToolkitServiceProvider extends ServiceProvider
         $this->app->tag([ToolkitAddon::class], 'simplify.addons');
         // The logs behind Toolkit's errors for Simplify Explain's question button; without Explain nobody asks.
         $this->app->tag([ToolkitProblems::class], 'simplify.problems');
-        // Server software (other software, version or modpack) on Toolkit's Settings page of a Minecraft server.
-        $this->app->tag([SoftwareSection::class], SettingsSections::TAG);
     }
 
     public function boot(): void
@@ -60,6 +56,8 @@ final class ToolkitServiceProvider extends ServiceProvider
             $schedule->call(fn () => AutomaticBackups::tick())->everyMinute()->name('simplify-toolkit-backups')->withoutOverlapping();
             // Update pack waits for Wings at each step; the next step at the next minute.
             $schedule->call(fn () => PackUpdate::advanceAll())->everyMinute()->name('simplify-toolkit-pack-updates')->withoutOverlapping();
+            // New versions of the packs, for the card and the menu.
+            $schedule->call(fn () => PackUpdate::refreshAll())->hourly()->name('simplify-toolkit-pack-versions')->withoutOverlapping();
         });
         // A pack update waits for this installation: start the server now rather than at the next minute.
         Event::listen('App\\Events\\Server\\Installed', function (object $event): void {

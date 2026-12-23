@@ -41,7 +41,7 @@ final class SettingsSections
     ];
 
     /** Where the sections of an add-on go when they name no part themselves. */
-    private const DEFAULT_PARTS = ['simplify-servermaker' => 'resources', 'simplify-toolkit-software' => 'software'];
+    private const DEFAULT_PARTS = ['simplify-servermaker' => 'resources'];
 
     /** @return array<string, object> by key */
     private static function sources(): array

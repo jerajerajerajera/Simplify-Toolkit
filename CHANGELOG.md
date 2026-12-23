@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+### New
+- **Modpack** has its own page in the server menu, only on a server with a modpack. It shows the installed version, the
+  newest one and Update pack (which was under Settings). With Simplify the server's card and the menu show it when a new
+  version is out.
+- **Don't remind me** on that page, for a pack you want to keep as it is because a new version could break your world:
+  the card and the menu then say nothing about new versions of that server's pack. The page itself still shows them.
+
+### Changed
+- Settings › Software: the button that reinstalls the server says what it does, "Change to Paper 1.21.4", and is no
+  longer Save. Save on that page never reinstalls anything.
+- With the newest Simplify, Toolkit's settings stand at their subject in the Admin menu: automatic backups under Defaults
+  for new servers, player counts under Servers, and the CurseForge key under Connections. Automatic backups that are
+  paused by the host say so.
+
 ### Fixed
 - Update pack: when the backup failed, the server stayed off although "Nothing changed". A server that was on and had
   to start afterwards is started again. How far an update is, is now kept in the database, so clearing the panel's

@@ -6,6 +6,7 @@ return [
     'title' => 'サーバーソフトウェア',
     'now' => '現在: :software',
     'change' => 'ソフトウェアを変更',
+    'change_to' => ':software に変更',
     'change_help' => '別のソフトウェア、別の Minecraft バージョン、または別の Modpack。',
     'steps' => [
         'choose' => '選択',

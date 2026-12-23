@@ -11,13 +11,17 @@ use App\Models\User;
 use Closure;
 use Filament\Forms\Components\TextInput;
 use Simplify\Core\Addons\Addon;
+use Simplify\Core\Addons\Button;
 use Simplify\Core\Filament\Admin\Pages\Settings;
 use Simplify\Toolkit\Filament\Admin\Pages\ToolkitSettings;
 use Simplify\Toolkit\Filament\Server\Pages\Backups;
+use Simplify\Toolkit\Filament\Server\Pages\ModpackPage;
 use Simplify\Toolkit\Filament\Server\Pages\ServerSettings;
 use Simplify\Toolkit\Livewire\CurseForgeConnection;
 use Simplify\Toolkit\Livewire\ToolkitSettingsForm;
 use Simplify\Toolkit\Services\Keys;
+use Simplify\Toolkit\Services\Modpack;
+use Simplify\Toolkit\Services\PackUpdate;
 use Simplify\Toolkit\Services\RestartReminder;
 use Simplify\Toolkit\Services\ServerInfo;
 use Simplify\Toolkit\Services\Software;
@@ -102,10 +106,46 @@ final class ToolkitAddon extends Addon
         return ServerSettings::canAccess() ? [PelicanSettings::class, PelicanStartup::class] : [];
     }
 
+    /**
+     * Where Toolkit's settings are in the Admin menu, by what someone looks for (add-on API 19, V71). Lines that more
+     * add-ons fill (new-servers, game-sites) are one line, with each add-on's part below the other.
+     *
+     * @return list<array{group: string, key: string, label: string, part: string}>
+     */
+    public function adminPages(): array
+    {
+        if (! ToolkitSettings::canAccess()) {
+            return [];
+        }
+
+        return [
+            ['group' => 'servers', 'key' => 'new-servers', 'label' => '', 'part' => 'backups'],
+            ['group' => 'servers', 'key' => 'player-counts', 'label' => __('simplify-toolkit::counts.title'), 'part' => 'players'],
+            ['group' => 'connections', 'key' => 'game-sites', 'label' => 'CurseForge', 'part' => 'keys'],
+        ];
+    }
+
+    /** The modpack and its version instead of the egg's name, in the server's head and on its card (add-on API 19). */
+    public function serverSoftware(Server $server): ?string
+    {
+        return Modpack::label($server) ?: null;
+    }
+
+    /** "Update to 1.8.4" on the card of a modpack server opens its Modpack page (add-on API 19). */
+    public function tileLinks(Server $server): array
+    {
+        $version = PackUpdate::isPack($server) && PackUpdate::canUse($server) ? PackUpdate::known($server) : null;
+
+        return $version === null ? [] : [new Button(
+            __('simplify-toolkit::modpack.update_to', ['version' => $version]),
+            ModpackPage::getUrl(panel: 'server', tenant: $server),
+        )];
+    }
+
     /** "Paper 1.21.4" on Minecraft tiles, and "Restart needed" after a change here; from the database and cache only. */
     public function tileBadges(Server $server): array
     {
-        $label = Software::label($server);
+        $label = Modpack::label($server) ?: Software::label($server);
 
         return [...($label !== '' ? [$label] : []), ...(RestartReminder::get($server) !== null ? [__('simplify-toolkit::restart.needed')] : [])];
     }

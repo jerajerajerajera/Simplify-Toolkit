@@ -6,6 +6,7 @@ return [
     'title' => '伺服器軟體',
     'now' => '目前：:software',
     'change' => '更換軟體',
+    'change_to' => '更換為 :software',
     'change_help' => '其他軟體、其他 Minecraft 版本或其他模組包。',
     'steps' => [
         'choose' => '選擇',

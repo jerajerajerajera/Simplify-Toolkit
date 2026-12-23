@@ -6,6 +6,7 @@ return [
     'title' => 'Server-Software',
     'now' => 'Jetzt: :software',
     'change' => 'Software ändern',
+    'change_to' => 'Zu :software wechseln',
     'change_help' => 'Andere Software, eine andere Minecraft-Version oder ein anderes Modpack.',
     'steps' => [
         'choose' => 'Auswählen',

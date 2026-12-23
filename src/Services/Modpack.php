@@ -18,6 +18,40 @@ final class Modpack
     /** @return Pack|null */
     public static function of(Server $server): ?array
     {
+        $asked = self::asked($server);
+        if ($asked === null) {
+            return null;
+        }
+        [$cache, $modpack, $variables, $key] = $asked;
+        $pack = Cache::remember($cache, 21600, fn () => self::fromVariables($modpack, $variables, $key));
+
+        return $pack['name'] === '' ? null : $pack;
+    }
+
+    /**
+     * "Cobblemon Official 1.8.2" for a server that runs a modpack, or ''. Only what is known already (of(), and the
+     * scheduler every hour: PackUpdate::refreshAll), so a list of servers never waits for a pack site.
+     */
+    public static function label(Server $server): string
+    {
+        $asked = self::asked($server);
+        $pack = $asked === null ? null : Cache::get($asked[0]);
+
+        return is_array($pack) ? self::short((string) ($pack['name'] ?? ''), (string) ($pack['version'] ?? '')) : '';
+    }
+
+    /** The pack's name without "Modpack" and what stands in brackets, with its version once. */
+    public static function short(string $name, string $version): string
+    {
+        $short = trim((string) preg_replace(['/\s*[\[(][^\])]*[\])]\s*$/u', '/\s+modpack$/iu'], '', $name));
+        $short = $short !== '' ? $short : trim($name);
+
+        return $short === '' || $version === '' || str_contains($version, $short) ? ($short === '' ? '' : ($version !== '' ? $version : $short)) : $short.' '.$version;
+    }
+
+    /** @return array{0: string, 1: string, 2: array<string, string>, 3: string}|null the cache key, the pack site, the variables and the key */
+    private static function asked(Server $server): ?array
+    {
         $modpack = ServerKind::forServer($server)['modpack'];
         if ($modpack === '') {
             return null;
@@ -28,10 +62,8 @@ final class Modpack
         }
         // CurseForge only answers with a key; the panel's own, never a user's, since the server list is public.
         $key = $modpack === 'curseforge' ? (Keys::get(Keys::CURSEFORGE, null) ?? '') : '';
-        $pack = Cache::remember('simplify-toolkit.modpack-info.'.$server->uuid.'.'.md5((json_encode($variables) ?: '').$modpack.$key), 21600,
-            fn () => self::fromVariables($modpack, $variables, $key));
 
-        return $pack['name'] === '' ? null : $pack;
+        return ['simplify-toolkit.modpack-info.'.$server->uuid.'.'.md5((json_encode($variables) ?: '').$modpack.$key), $modpack, $variables, $key];
     }
 
     /**

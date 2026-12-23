@@ -17,6 +17,9 @@ use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Text;
 use Filament\Schemas\Contracts\HasSchemas;
 use Filament\Schemas\Schema;
+use Simplify\Core\Addons\Addon;
+use Simplify\Core\Support\MenuPath;
+use Simplify\Toolkit\Filament\Admin\Pages\ToolkitSettings;
 use Simplify\Toolkit\Services\AutomaticBackups;
 
 /**
@@ -82,7 +85,9 @@ final class Backups extends Page implements HasSchemas
     {
         return $schema->statePath('data')->disabled(fn () => ! $this->canChange())->components([
             Section::make(__('simplify-toolkit::backups.title'))->description(__('simplify-toolkit::backups.help'))->columns(2)->schema([
-                Text::make(__('simplify-toolkit::backups.paused'))->color('warning')->columnSpanFull()
+                // The fields are grey for the owner: say why.
+                Text::make(__('simplify-toolkit::backups.host_sets'))->columnSpanFull()->visible(fn () => ! $this->canChange()),
+                Text::make(__('simplify-toolkit::backups.paused').($this->canChange() ? ' '.self::defaultsPlace() : ''))->color('warning')->columnSpanFull()
                     ->visible(fn () => ! AutomaticBackups::panel()->enabled),
                 Text::make(__('simplify-toolkit::backups.no_storage'))->color('warning')->columnSpanFull()
                     ->visible(fn () => ! AutomaticBackups::storage($this->server())),
@@ -96,6 +101,20 @@ final class Backups extends Page implements HasSchemas
                     ->helperText(__('simplify-toolkit::backups.only_used_help'))->columnSpanFull(),
             ]),
         ]);
+    }
+
+    /** Where an admin finds the defaults for automatic backups, in the words of the menu that is there. */
+    public static function defaultsPlace(): string
+    {
+        return self::coreApi() >= 19
+            ? MenuPath::to('servers', 'new_servers')
+            : ToolkitSettings::getNavigationLabel();
+    }
+
+    /** The add-on API of the installed Simplify, read at run time; 0 without one. */
+    private static function coreApi(): int
+    {
+        return class_exists(Addon::class) && defined(Addon::class.'::API') ? (int) constant(Addon::class.'::API') : 0;
     }
 
     /** "Every 6 hours, with 2 recovery points, skipped while the server has not run." */

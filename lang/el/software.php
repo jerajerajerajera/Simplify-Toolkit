@@ -6,6 +6,7 @@ return [
     'title' => 'Λογισμικό διακομιστή',
     'now' => 'Τώρα: :software',
     'change' => 'Αλλαγή λογισμικού',
+    'change_to' => 'Αλλαγή σε :software',
     'change_help' => 'Άλλο λογισμικό, άλλη έκδοση Minecraft ή άλλο modpack.',
     'steps' => [
         'choose' => 'Επιλογή',

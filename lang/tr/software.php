@@ -6,6 +6,7 @@ return [
     'title' => 'Sunucu yazılımı',
     'now' => 'Şu an: :software',
     'change' => 'Yazılımı değiştir',
+    'change_to' => ':software olarak değiştir',
     'change_help' => 'Başka bir yazılım, başka bir Minecraft sürümü veya başka bir modpack.',
     'steps' => [
         'choose' => 'Seç',

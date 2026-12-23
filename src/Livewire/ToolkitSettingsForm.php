@@ -24,6 +24,7 @@ use Filament\Schemas\Contracts\HasSchemas;
 use Filament\Schemas\Schema;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\HtmlString;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
 use Livewire\Component;
 use Simplify\Toolkit\Services\AutomaticBackups;
@@ -50,6 +51,10 @@ final class ToolkitSettingsForm extends Component implements HasActions, HasSche
 
     /** The event Toolkit's own settings page fires from its Save button. */
     public const SAVE = 'simplify-toolkit-settings-save';
+
+    /** The one part Simplify's Admin menu asked for: keys, backups or players (ToolkitAddon::adminPages); null for all. */
+    #[Locked]
+    public ?string $part = null;
 
     /** @var array<string, mixed>|null */
     public ?array $data = [];
@@ -88,6 +93,11 @@ final class ToolkitSettingsForm extends Component implements HasActions, HasSche
         abort_unless(self::canView(), 403);
         $this->hasKey = Keys::has(Keys::CURSEFORGE, null);
         $this->fillForm();
+    }
+
+    private function shows(string $part): bool
+    {
+        return $this->part === null || $this->part === $part;
     }
 
     private function fillForm(): void
@@ -268,7 +278,7 @@ final class ToolkitSettingsForm extends Component implements HasActions, HasSche
     public function form(Schema $schema): Schema
     {
         return $schema->statePath('data')->disabled(fn () => ! self::canChange())->components([
-            Section::make('CurseForge')
+            Section::make('CurseForge')->visible(fn () => $this->shows('keys'))
                 ->description(new HtmlString(e(__('simplify-toolkit::settings.curseforge_help')).' <a href="https://console.curseforge.com/" target="_blank" rel="noopener" class="underline">console.curseforge.com</a>'))
                 ->schema([
                     Text::make(fn () => __('simplify-toolkit::settings.'.($this->hasKey ? 'key_saved' : 'no_key')))
@@ -282,7 +292,7 @@ final class ToolkitSettingsForm extends Component implements HasActions, HasSche
                             ->requiresConfirmation()->action(fn () => $this->removeKey()),
                     ])->visible(fn () => self::canChange() && $this->hasKey),
                 ]),
-            Section::make(__('simplify-toolkit::backups.title'))->description(__('simplify-toolkit::backups.help'))
+            Section::make(__('simplify-toolkit::backups.title'))->description(__('simplify-toolkit::backups.help'))->visible(fn () => $this->shows('backups'))
                 ->statePath('backups')->columns(2)->schema([
                     Toggle::make('enabled')->label(__('simplify-toolkit::backups.panel'))
                         ->helperText(__('simplify-toolkit::backups.panel_help'))->columnSpanFull(),
@@ -293,7 +303,7 @@ final class ToolkitSettingsForm extends Component implements HasActions, HasSche
                     Toggle::make('only_when_used')->label(__('simplify-toolkit::backups.only_used'))
                         ->helperText(__('simplify-toolkit::backups.only_used_help'))->columnSpanFull(),
                 ]),
-            Section::make(__('simplify-toolkit::counts.title'))->description(__('simplify-toolkit::counts.help'))
+            Section::make(__('simplify-toolkit::counts.title'))->description(__('simplify-toolkit::counts.help'))->visible(fn () => $this->shows('players'))
                 ->statePath('players')->schema([
                     Text::make(__('simplify-toolkit::counts.player_counter').'. '.__('simplify-toolkit::counts.player_counter_help'))
                         ->color('info')->visible(fn () => PlayerCounter::installed()),
@@ -312,12 +322,17 @@ final class ToolkitSettingsForm extends Component implements HasActions, HasSche
     {
         abort_unless(self::canChange(), 403);
         $state = $this->form->getState();
-        AutomaticBackups::save(null, $state['backups'] ?? []);
-        $eggs = [];
-        foreach ($this->eggCounts as $key => $choice) {
-            $eggs[(int) substr((string) $key, 3)] = (array) $choice;
+        // Only the part on the page: what is not shown keeps its saved values.
+        if ($this->shows('backups')) {
+            AutomaticBackups::save(null, $state['backups'] ?? []);
         }
-        PlayerCounts::save($eggs, (bool) ($state['players']['use_alias'] ?? true));
+        if ($this->shows('players')) {
+            $eggs = [];
+            foreach ($this->eggCounts as $key => $choice) {
+                $eggs[(int) substr((string) $key, 3)] = (array) $choice;
+            }
+            PlayerCounts::save($eggs, (bool) ($state['players']['use_alias'] ?? true));
+        }
         if (trim((string) ($state['curseforge'] ?? '')) === '') {
             Notification::make()->title(__('simplify-toolkit::minecraft.saved'))->success()->send();
 
