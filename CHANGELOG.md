@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Fixed
+- Update pack: when the backup failed, the server stayed off although "Nothing changed". A server that was on and had
+  to start afterwards is started again. How far an update is, is now kept in the database, so clearing the panel's
+  cache halfway no longer leaves the server off (TK-B30).
+- Installing a new version of a plugin or mod first moved the old file away and then downloaded the new one, so a
+  failed download left the server without that plugin. The download now comes first and the files are swapped after
+  it; when something fails, the old file stays in use (TK-B31).
+
 ## 2.0.0-rc.9
 
 ### Fixed

@@ -229,7 +229,7 @@ final class Packages
 
     /**
      * Downloads the chosen release into the plugins or mods folder. A version of the same plugin installed before is
-     * moved to the backup folder.
+     * moved to the backup folder once the download is there, so a failed download leaves it in use.
      *
      * @param  array<string, mixed>  $card  title, icon and page from the search result
      * @return array<string, mixed> the release that was installed
@@ -247,10 +247,7 @@ final class Packages
         abort_if($missing !== [], 422, __('simplify-toolkit::packages.needs', ['names' => implode(', ', $missing)]));
 
         $old = Package::query()->where('server_id', $this->server->id)->where('key', $key)->first();
-        if ($old !== null && $old->filename !== $release['filename']) {
-            $this->archive($context['directory'], [$old->filename, $old->filename.'.disabled']);
-        }
-        $this->files()->pull($release['url'], $context['directory'], ['filename' => $release['filename'], 'foreground' => true])->throw();
+        $this->download($release['url'], $context['directory'], $release['filename'], $old?->filename);
         Activity::event('server:file.pull')->subject($this->server)
             ->property('directory', $context['directory'])->property('url', $release['url'])->log();
         Package::query()->updateOrCreate(['server_id' => $this->server->id, 'key' => $key], [
@@ -416,13 +413,16 @@ final class Packages
         Package::query()->where('server_id', $this->server->id)->where('filename', $base)->delete();
     }
 
-    /** @param  list<string>  $names  files that do not exist are skipped */
-    private function archive(string $directory, array $names): void
+    /**
+     * @param  list<string>  $names  files that do not exist are skipped
+     * @return list<array{from: string, to: string}> what was moved, from the server's main folder
+     */
+    private function archive(string $directory, array $names): array
     {
         $existing = array_column($this->files()->getDirectory($directory), 'name');
         $names = array_values(array_intersect($names, $existing));
         if ($names === []) {
-            return;
+            return [];
         }
         try {
             $this->files()->createDirectory(self::BACKUPS, '/')->throw();
@@ -431,6 +431,40 @@ final class Packages
         $moves = array_map(fn (string $name) => ['from' => ltrim($directory, '/').'/'.$name, 'to' => self::BACKUPS.'/'.date('Ymd-His').'-'.$name], $names);
         $this->files()->renameFiles('/', $moves)->throw();
         Activity::event('server:file.rename')->subject($this->server)->property('directory', '/')->property('files', $moves)->log();
+
+        return $moves;
+    }
+
+    /**
+     * Downloads next to the plugin under a name the server does not load, then swaps: the old file (and one that has
+     * the new name already) to the backup folder, the new one in its place. When a step fails, the old file is back.
+     */
+    private function download(string $url, string $directory, string $filename, ?string $old): void
+    {
+        $part = $filename.'.part';
+        $moves = [];
+        try {
+            $this->files()->pull($url, $directory, ['filename' => $part, 'foreground' => true])->throw();
+            $names = array_unique(array_filter([$old, $filename]));
+            $moves = $this->archive($directory, [...$names, ...array_map(fn (string $name) => $name.'.disabled', $names)]);
+            $this->files()->renameFiles($directory, [['from' => $part, 'to' => $filename]])->throw();
+        } catch (Throwable $exception) {
+            $this->undo($directory, $part, $moves);
+            throw $exception;
+        }
+    }
+
+    /** @param  list<array{from: string, to: string}>  $moves */
+    private function undo(string $directory, string $part, array $moves): void
+    {
+        try {
+            if ($moves !== []) {
+                $this->files()->renameFiles('/', array_map(fn (array $move) => ['from' => $move['to'], 'to' => $move['from']], $moves))->throw();
+            }
+            $this->files()->deleteFiles($directory, [$part]);
+        } catch (Throwable $exception) {
+            report($exception);
+        }
     }
 
     private static function checkName(string $file): string
