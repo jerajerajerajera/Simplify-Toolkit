@@ -587,6 +587,25 @@ step('automatic backups: new servers get the panel plan, root admins change it',
     if (AutomaticBackups::for($paper)->every_minutes !== 720) {
         throw new RuntimeException('the plan was not saved');
     }
+    // TK-B32: closed with Pelican's own Backups and Schedules while the server is suspended.
+    Filament::setTenant($paper);
+    if (! Backups::canAccess()) {
+        throw new RuntimeException('the page is closed on a server that works');
+    }
+    $paper->forceFill(['status' => 'suspended'])->saveQuietly();
+    try {
+        if (Backups::canAccess()) {
+            throw new RuntimeException('the page is open on a suspended server');
+        }
+    } finally {
+        $paper->forceFill(['status' => null])->saveQuietly();
+    }
+    // TK-B33: the switch is on Toolkit's settings page, in every language.
+    foreach (glob(plugin_path('simplify-toolkit', 'lang', '*')) ?: [] as $folder) {
+        if (! str_contains(__('simplify-toolkit::backups.paused', [], basename($folder)), 'Toolkit')) {
+            throw new RuntimeException(basename($folder).': the paused line does not point to the Toolkit settings');
+        }
+    }
 });
 step('other games have Settings without a Minecraft section, and no Players page', function () use ($admin) {
     $rust = Server::factory()->create(['owner_id' => $admin->id, 'egg_id' => Egg::factory()->create(['name' => 'Rust', 'features' => []])->id]);

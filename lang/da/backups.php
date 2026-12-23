@@ -9,7 +9,7 @@ return [
     'only_used' => 'Spring over, så længe serveren ikke har kørt',
     'only_used_help' => 'En offline server, der ikke er startet siden sin sidste backup, tages der ikke backup af igen.',
     'no_storage' => 'Backuplager er ikke konfigureret endnu. Bed en administrator om at konfigurere en backupvært i Pelican.',
-    'paused' => 'Automatiske backups er sat på pause i Simplify-indstillinger.',
+    'paused' => 'Automatiske backups er sat på pause i Toolkit-indstillingerne.',
     'uses' => 'Bruger automatiske indstillinger: :interval, med :points gendannelsespunkter:unused.',
     'every_hours' => 'hver time|hver :count. time',
     'every_minutes' => 'hvert minut|hvert :count. minut',

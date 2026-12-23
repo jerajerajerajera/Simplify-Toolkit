@@ -9,7 +9,7 @@ return [
     'only_used' => 'Skip while the server has not run',
     'only_used_help' => 'An offline server that has not started since its last backup is not backed up again.',
     'no_storage' => 'Backup storage is not configured yet. Ask an administrator to configure a backup host in Pelican.',
-    'paused' => 'Automatic backups are paused in Simplify settings.',
+    'paused' => 'Automatic backups are paused in the Toolkit settings.',
     'uses' => 'Uses automatic settings: :interval, with :points recovery points:unused.',
     'every_hours' => 'every hour|every :count hours',
     'every_minutes' => 'every minute|every :count minutes',

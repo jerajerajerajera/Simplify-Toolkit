@@ -9,7 +9,7 @@ return [
     'only_used' => 'Überspringen, solange der Server nicht gelaufen ist',
     'only_used_help' => 'Ein Offline-Server, der seit seinem letzten Backup nicht gestartet wurde, wird nicht erneut gesichert.',
     'no_storage' => 'Backup-Speicher ist noch nicht eingerichtet. Bitte einen Administrator, in Pelican einen Backup-Host einzurichten.',
-    'paused' => 'Automatische Backups sind in den Simplify-Einstellungen pausiert.',
+    'paused' => 'Automatische Backups sind in den Toolkit-Einstellungen pausiert.',
     'uses' => 'Nutzt automatische Einstellungen: :interval, mit :points Wiederherstellungspunkten:unused.',
     'every_hours' => 'jede Stunde|alle :count Stunden',
     'every_minutes' => 'jede Minute|alle :count Minuten',

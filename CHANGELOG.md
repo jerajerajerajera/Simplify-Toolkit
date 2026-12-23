@@ -9,6 +9,8 @@
 - Installing a new version of a plugin or mod first moved the old file away and then downloaded the new one, so a
   failed download left the server without that plugin. The download now comes first and the files are swapped after
   it; when something fails, the old file stays in use (TK-B31).
+- Automatic backups no longer stands loose in the menu of a server that is suspended, installing or being restored
+  (TK-B32), and the line that says they are paused points to the Toolkit settings, where the switch is (TK-B33).
 
 ## 2.0.0-rc.9
 

@@ -9,7 +9,7 @@ return [
     'only_used' => 'Pular enquanto o servidor não tiver rodado',
     'only_used_help' => 'Um servidor offline que não foi iniciado desde o último backup não recebe outro backup.',
     'no_storage' => 'O armazenamento de backup ainda não está configurado. Peça a um administrador para configurar um host de backup no Pelican.',
-    'paused' => 'Os backups automáticos estão pausados nas configurações do Simplify.',
+    'paused' => 'Os backups automáticos estão pausados nas configurações do Toolkit.',
     'uses' => 'Usa configurações automáticas: :interval, com :points pontos de recuperação:unused.',
     'every_hours' => 'a cada hora|a cada :count horas',
     'every_minutes' => 'a cada minuto|a cada :count minutos',

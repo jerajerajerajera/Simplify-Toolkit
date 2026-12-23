@@ -9,7 +9,7 @@ return [
     'only_used' => '서버가 실행되지 않은 동안 건너뛰기',
     'only_used_help' => '마지막 백업 이후 시작되지 않은 오프라인 서버는 다시 백업하지 않습니다.',
     'no_storage' => '백업 저장소가 아직 설정되지 않았습니다. 관리자에게 Pelican에서 백업 호스트를 설정해 달라고 요청하세요.',
-    'paused' => '자동 백업이 Simplify 설정에서 일시 중지되어 있습니다.',
+    'paused' => '자동 백업이 Toolkit 설정에서 일시 중지되어 있습니다.',
     'uses' => '자동 설정 사용: :interval, 복구 지점 :points개:unused.',
     'every_hours' => ':count시간마다',
     'every_minutes' => ':count분마다',

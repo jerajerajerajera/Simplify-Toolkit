@@ -9,7 +9,7 @@ return [
     'only_used' => 'Praleisti, kol serveris neveikė',
     'only_used_help' => 'Neveikiantis serveris, kuris nebuvo paleistas nuo paskutinės atsarginės kopijos, dar kartą nekopijuojamas.',
     'no_storage' => 'Atsarginių kopijų saugykla dar nenustatyta. Paprašykite administratoriaus Pelican nustatyti atsarginių kopijų hostą.',
-    'paused' => 'Automatinės atsarginės kopijos pristabdytos Simplify nustatymuose.',
+    'paused' => 'Automatinės atsarginės kopijos pristabdytos Toolkit nustatymuose.',
     'uses' => 'Naudojami automatiniai nustatymai: :interval, atkūrimo taškų: :points:unused.',
     'every_hours' => 'kas :count valandą|kas :count valandas|kas :count valandų',
     'every_minutes' => 'kas :count minutę|kas :count minutes|kas :count minučių',

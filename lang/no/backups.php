@@ -9,7 +9,7 @@ return [
     'only_used' => 'Hopp over så lenge serveren ikke har kjørt',
     'only_used_help' => 'En frakoblet server som ikke har startet siden forrige sikkerhetskopi, sikkerhetskopieres ikke på nytt.',
     'no_storage' => 'Lagring for sikkerhetskopier er ikke konfigurert ennå. Be en administrator om å konfigurere en backupvert i Pelican.',
-    'paused' => 'Automatiske sikkerhetskopier er satt på pause i Simplify-innstillinger.',
+    'paused' => 'Automatiske sikkerhetskopier er satt på pause i Toolkit-innstillingene.',
     'uses' => 'Bruker automatiske innstillinger: :interval, med :points gjenopprettingspunkter:unused.',
     'every_hours' => 'hver time|hver :count. time',
     'every_minutes' => 'hvert minutt|hvert :count. minutt',

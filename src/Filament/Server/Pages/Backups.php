@@ -44,7 +44,9 @@ final class Backups extends Page implements HasSchemas
     {
         $server = Filament::getTenant();
 
-        return $server instanceof Server && $server->backup_limit > 0 && (bool) user()?->can(SubuserPermission::BackupRead, $server);
+        // As Pelican's own Backups and Schedules: closed while the server is suspended, installing or being restored.
+        // Open on its own, it stood loose in the menu there as the only part left of Backups & tasks (TK-B32).
+        return $server instanceof Server && ! $server->isInConflictState() && $server->backup_limit > 0 && (bool) user()?->can(SubuserPermission::BackupRead, $server);
     }
 
     public static function getNavigationLabel(): string
