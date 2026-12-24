@@ -88,8 +88,7 @@ server list on your website (event `simplify.embed.server`). Automatic backups i
 server menu, and Toolkit also shows up in Simplify's add-on list. From Simplify 2.0 (add-on API 9) Pelican's Settings
 and Startup leave the server menu, since Toolkit's Settings page holds them. From Simplify 2.0 (add-on API 8) the panel's
 CurseForge key and automatic backups are Toolkit's section of Simplify settings › Add-ons; Toolkit's own settings page
-then leaves the menu. From add-on API 19 they stand at their subject in the Admin menu: Servers › Defaults for new servers,
-Servers › Player counts and Connections › CurseForge & Steam.
+then leaves the menu. From add-on API 20 they are under Settings › Plugins › Toolkit in the Admin menu.
 
 With [Simplify Explain](https://github.com/jerajerajerajera/Simplify-Explain) installed, a plugin that was switched
 off after a start gets Explain's question button next to the reason (render hook `simplify::problem.actions`, id

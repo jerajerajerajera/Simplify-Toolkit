@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Changed
+- With the newest Simplify, its settings are one page in the Admin menu, Settings › Plugins › Toolkit:
+  automatic backups, the CurseForge key and, folded, player counts.
+
 ## 2.0.0-rc.10
 
 ### New

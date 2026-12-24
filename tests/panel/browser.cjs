@@ -9,7 +9,7 @@
 // - on every screen, nothing of the Settings page or the Plugins page sticks out of the screen (TK-B6, TK-B7: on a
 //   phone the Install buttons and the Minecraft fields did, in a box that is cut off instead of scrolled, so "nothing
 //   scrolls sideways" does not see it);
-// - in Simplify settings › Add-ons › Toolkit, an egg's player count chosen in its Edit window shows "Changes made",
+// - in Settings › Plugins › Toolkit, an egg's player count chosen in its Edit window shows "Changes made",
 //   and Simplify's Save stores it (TK-B11: Apply alone left no change to save, so the choice was lost);
 // - every item in the Settings page's list of sections brings its section to the top, and an address with
 //   #settings-… opens at that section (TK-B27: the sections had no anchor, so the items did nothing).
@@ -182,7 +182,7 @@ async function quickCommands() {
   say('the quick commands sit just above the command line', !!m.line && m.row.bottom <= m.line.top + 1 && m.line.top - m.row.bottom <= 2 && m.row.top >= m.terminal.top, { row: m.row, line: m.line });
 }
 
-// TK-B11: Edit an egg's player count in Simplify settings › Add-ons, Apply, then Simplify's own Save; after a reload the
+// TK-B11: Edit an egg's player count in Settings › Plugins › Toolkit, Apply, then Simplify's own Save; after a reload the
 // choice is still there. Switches between Off and Automatic, so it never needs a port.
 async function playerCounts() {
   const settings = (urls.admin || []).find((e) => e.class === 'Simplify\\Core\\Filament\\Admin\\Pages\\Settings');
@@ -197,6 +197,10 @@ async function playerCounts() {
   await goto(url);
   await page.waitForSelector(SEL + ' .tk-counts-edit button', { timeout: 15000 }).catch(() => {});
   const before = await counts();
+  // Player counts is folded on the settings (V72): open it first.
+  const fold = page.locator('.fi-section.fi-collapsed').filter({ has: page.locator('.tk-counts') }).first();
+  if (await fold.count()) await fold.locator('.fi-section-header').first().click();
+  await settle(300);
   const row = page.locator(SEL + ' .tk-counts tbody tr').filter({ has: page.locator('.tk-counts-edit button') }).first();
   const name = ((await row.locator('.tk-counts-name').textContent().catch(() => '')) || '').trim();
   say('Toolkit\'s player counts have an egg to edit', !!before && !!name, { name });
