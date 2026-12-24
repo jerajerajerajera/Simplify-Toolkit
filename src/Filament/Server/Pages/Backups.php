@@ -106,8 +106,8 @@ final class Backups extends Page implements HasSchemas
     /** Where an admin finds the defaults for automatic backups, in the words of the menu that is there. */
     public static function defaultsPlace(): string
     {
-        return self::coreApi() >= 19
-            ? MenuPath::to('servers', 'new_servers')
+        return self::coreApi() >= 20
+            ? MenuPath::settings('Toolkit')
             : ToolkitSettings::getNavigationLabel();
     }
 

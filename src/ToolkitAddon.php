@@ -106,25 +106,6 @@ final class ToolkitAddon extends Addon
         return ServerSettings::canAccess() ? [PelicanSettings::class, PelicanStartup::class] : [];
     }
 
-    /**
-     * Where Toolkit's settings are in the Admin menu, by what someone looks for (add-on API 19, V71). Lines that more
-     * add-ons fill (new-servers, game-sites) are one line, with each add-on's part below the other.
-     *
-     * @return list<array{group: string, key: string, label: string, part: string}>
-     */
-    public function adminPages(): array
-    {
-        if (! ToolkitSettings::canAccess()) {
-            return [];
-        }
-
-        return [
-            ['group' => 'servers', 'key' => 'new-servers', 'label' => '', 'part' => 'backups'],
-            ['group' => 'servers', 'key' => 'player-counts', 'label' => __('simplify-toolkit::counts.title'), 'part' => 'players'],
-            ['group' => 'connections', 'key' => 'game-sites', 'label' => 'CurseForge', 'part' => 'keys'],
-        ];
-    }
-
     /** The modpack and its version instead of the egg's name, in the server's head and on its card (add-on API 19). */
     public function serverSoftware(Server $server): ?string
     {
