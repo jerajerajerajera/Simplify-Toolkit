@@ -170,6 +170,8 @@ html.ps-page .fi-main .tk-settings-contents .tk-settings-icon { display: none; }
     html.ps-page .fi-main .tk-columns > .tk-side { padding-inline-start: 20px; }
 }
 html.ps-page .fi-main .tk-side > * + * { padding-top: 14px !important; }
+/* Filament pulls a group's arrow 8px out of its header; without the card's own room that is outside the page. */
+html.ps-page .fi-main .tk-settings .fi-section-collapse-btn { margin-inline-end: 0; }
 
 /* Update pack (Settings › Modpack): the pack, the newest version and one button; while it runs, the steps. */
 .tk-pack-root { flex: 1 1 100%; width: 100%; min-width: 0; }

@@ -1,7 +1,9 @@
 // Browser check of Toolkit's pages inside Simplify (checks.yml, job browser): a real browser logs in to a seeded panel
 // (Simplify's audit seed) and opens a server's Settings page on a computer (1440 and 1100 wide) and a phone (390), and
 // checks what the HTTP smoke cannot see:
-// - the title and subtitle stand in one row with the buttons (ADDONS.md, "Page head"), not under an empty bar;
+// - the title and subtitle stand in one row with the buttons (ADDONS.md, "Page head"), not under an empty bar; in
+//   Simplify's one page style (html.ps-page, V73) that is so on a phone, and on a computer a server page shows no title:
+//   there the buttons stand on the line of the parts (General, Game, Software …);
 // - nothing makes the page scroll sideways (P-7);
 // - the server icon's buttons stand under a label, not as a loose icon;
 // - on a phone, the quick commands of a Minecraft console sit just above the command line, clear of the console's
@@ -50,7 +52,11 @@ const measure = () => page.evaluate(() => {
   const name = (el) => el.tagName.toLowerCase() + (el.id ? '#' + el.id : '') + [...el.classList].slice(0, 4).map((c) => '.' + c).join('');
   const shown = (el) => !!el && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
   const form = document.querySelector('form.tk-settings');
-  const title = form && form.querySelector('.fi-section-header-heading');
+  // The page style has the title in the page's own header; before it, it was the heading of Toolkit's section.
+  const pageStyle = document.documentElement.classList.contains('ps-page');
+  const pageTitle = document.querySelector('.fi-header .fi-header-heading');
+  const title = pageStyle ? pageTitle : form && form.querySelector('.fi-section-header-heading');
+  const parts = form && form.querySelector('.tk-settings-contents');
   // The words themselves (the heading is a block as wide as the card): the title and the subtitle under it.
   const words = (el) => { if (!el) return null; const range = document.createRange(); range.selectNodeContents(el); const r = range.getBoundingClientRect(); return { top: Math.round(r.top), bottom: Math.round(r.bottom), left: Math.round(r.left), right: Math.round(r.right) }; };
   const subtitle = form && form.querySelector('.fi-section-header-description');
@@ -68,7 +74,7 @@ const measure = () => page.evaluate(() => {
   // The server icon's upload button (Pelican's UploadIcon) and the label of the field it stands in.
   const upload = [...document.querySelectorAll('form.tk-settings button')].find((b) => shown(b) && /icon/i.test((b.getAttribute('x-tooltip') || '') + (b.getAttribute('aria-label') || '') + (b.getAttribute('title') || '')));
   const field = upload && upload.closest('.tk-settings-icon-field');
-  return { title: title ? title.textContent.trim() : null, titleBox: words(title), subtitleBox: words(subtitle), actionsBox: box(actions), sideways, upload: !!upload, iconLabel: field ? (field.querySelector('.tk-settings-icon-label')?.textContent.trim() || '') : null };
+  return { pageStyle, titleShown: shown(title), partsBox: box(parts), title: title ? title.textContent.trim() : null, titleBox: words(title), subtitleBox: words(subtitle), actionsBox: box(actions), sideways, upload: !!upload, iconLabel: field ? (field.querySelector('.tk-settings-icon-label')?.textContent.trim() || '') : null };
 });
 
 // What is cut off on the right of the page's content: wider than the content card or the screen, and not inside a box
@@ -99,8 +105,11 @@ async function run(browser, viewport) {
   if (small) console.log(`SHOT ${stand} ${small.toString('base64')}`);
   const m = await measure();
   console.log(`INFO ${stand} ${JSON.stringify(m)}`);
-  const oneRow = m.titleBox && m.actionsBox && m.titleBox.top < m.actionsBox.bottom && m.actionsBox.top < m.titleBox.bottom;
-  say('the title stands in one row with the buttons', !!oneRow, { title: m.titleBox, buttons: m.actionsBox });
+  const sameRow = (a, b) => !!a && !!b && b.bottom > b.top && a.bottom > a.top && a.top < b.bottom && b.top < a.bottom;
+  if (m.pageStyle && viewport.width > 600) {
+    say('a server page shows no title on a computer', !m.titleShown, { title: m.titleBox });
+    say('the buttons stand on the line of the parts', sameRow(m.partsBox, m.actionsBox), { parts: m.partsBox, buttons: m.actionsBox });
+  } else say('the title stands in one row with the buttons', m.titleShown && sameRow(m.titleBox, m.actionsBox), { title: m.titleBox, buttons: m.actionsBox });
   const clear = (text) => !text || text.right <= m.actionsBox.left || text.bottom <= m.actionsBox.top || text.top >= m.actionsBox.bottom;
   if (m.titleBox && m.actionsBox) say('the buttons do not cover the title or subtitle', clear(m.titleBox) && clear(m.subtitleBox), { title: m.titleBox, subtitle: m.subtitleBox, buttons: m.actionsBox });
   say('nothing scrolls sideways', m.sideways.length === 0, m.sideways.slice(0, 3));
