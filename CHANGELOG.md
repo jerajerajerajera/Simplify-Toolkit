@@ -5,6 +5,8 @@
 ### Changed
 - With the newest Simplify, its settings are one page in the Admin menu, Settings › Plugins › Toolkit:
   automatic backups, the CurseForge key and, folded, player counts.
+- Changed: with the newest Simplify, a server's Settings shows its parts (General, Game, Software …) as words on one line with
+  Save at the end, and the two columns of Plugins and Players keep room on both sides of their line.
 
 ## 2.0.0-rc.10
 
