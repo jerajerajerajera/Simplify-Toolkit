@@ -151,6 +151,28 @@ html.ps-fit body:has(.ps-server-top) .fi-main .tk-columns { gap: 0 !important; a
 html.ps-fit body:has(.ps-server-top) .fi-main .tk-columns > .fi-section { border-inline-end: 1px solid var(--ps-line, var(--gray-200)) !important; }
 html.ps-fit body:has(.ps-server-top) .fi-main .tk-side { gap: 0 !important; }
 
+/* Simplify's one page style (html.ps-page, V73): the parts of Settings are words on one line, as every other page's tabs,
+   with Save at the end of that line; the two columns of Plugins and Players keep room on both sides of their line. */
+@media (min-width: 601px) {
+    html.ps-page .fi-main .tk-settings .fi-section:has(> .fi-section-content-ctn > .fi-section-content > .fi-grid-col > .fi-sc-component > .tk-settings-contents) > .fi-section-header { display: none; }
+    html.ps-page .fi-main .tk-settings-contents { padding-inline-end: 9rem; }
+    html.ps-page .fi-main .tk-settings .fi-section-content-ctn:has(> .fi-section-content > .fi-grid-col > .fi-sc-component > .tk-settings-contents), html.ps-page .fi-main .tk-settings .fi-section-content:has(> .fi-grid-col > .fi-sc-component > .tk-settings-contents) { padding-top: 0 !important; border-top: 0 !important; }
+}
+html.ps-page .fi-main .tk-settings .fi-sc:has(> .fi-grid-col > .fi-sc-component > .tk-settings-contents) { grid-template-columns: minmax(0, 1fr); row-gap: 0; }
+html.ps-page .fi-main .tk-settings .fi-sc:has(> .fi-grid-col > .fi-sc-component > .tk-settings-contents) > .fi-grid-col { grid-column: 1 / -1; }
+html.ps-page .fi-main .tk-settings-contents { position: static; flex-direction: row; gap: 22px; margin: 0 0 18px; border-bottom: 1px solid var(--ps-line); }
+html.ps-page .fi-main .tk-settings-contents a { height: 38px; padding: 0 0 2px; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; color: var(--ps-muted); font-size: calc(14px * var(--ps-text-scale, 1)); font-weight: 500; white-space: nowrap; }
+html.ps-page .fi-main .tk-settings-contents a:hover { color: var(--ps-ink); }
+html.ps-page .fi-main .tk-settings-contents a.is-open { border-bottom-color: var(--ps-ink); color: var(--ps-ink); }
+html.ps-page .fi-main .tk-settings-contents .tk-settings-icon { display: none; }
+@media (min-width: 1024px) {
+    html.ps-page .fi-main .tk-columns > .fi-section { padding-inline-end: 20px !important; }
+    html.ps-page .fi-main .tk-columns > .tk-side { padding-inline-start: 20px; }
+}
+html.ps-page .fi-main .tk-side > * + * { padding-top: 14px !important; }
+/* Filament pulls a group's arrow 8px out of its header; without the card's own room that is outside the page. */
+html.ps-page .fi-main .tk-settings .fi-section-collapse-btn { margin-inline-end: 0; }
+
 /* Update pack (Settings › Modpack): the pack, the newest version and one button; while it runs, the steps. */
 .tk-pack-root { flex: 1 1 100%; width: 100%; min-width: 0; }
 .tk-pack { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; padding: 16px; border: 1px solid var(--ps-line, var(--gray-200)); border-radius: var(--ps-radius-lg, 14px); background: var(--ps-raised, var(--gray-50)); }
