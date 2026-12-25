@@ -69,6 +69,9 @@ jobs:
           - pelican: '1.0.0'
             php: '8.4'
             simplify: 'main'
+          - pelican: '1.0.1'
+            php: '8.4'
+            simplify: 'main'
     name: panel-smoke (Pelican ${{ matrix.pelican }}${{ matrix.simplify && format(', Simplify {0}', matrix.simplify) || '' }})
     steps:
       - uses: actions/checkout@v4
@@ -226,7 +229,8 @@ jobs:
       fail-fast: false
       matrix:
         # rc.4 has a newer Filament (5.11), which draws sections differently (TK-B7 showed only there).
-        pelican: ['1.0.0-rc.2', '1.0.0-rc.4', '1.0.0']
+        # 1.0.1 empties the console's box before it opens the console (TK-B34).
+        pelican: ['1.0.0-rc.2', '1.0.0-rc.4', '1.0.0', '1.0.1']
     name: browser (Pelican ${{ matrix.pelican }})
     env:
       PELICAN: ${{ matrix.pelican }}

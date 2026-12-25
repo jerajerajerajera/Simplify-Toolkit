@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Fixed: on a phone, the row of quick commands under a Minecraft console was missing on Pelican 1.0.1. Its buttons also work again after going back to the console with the browser's back button.
+
 ## 2.0.0-rc.11
 
 ### Changed
