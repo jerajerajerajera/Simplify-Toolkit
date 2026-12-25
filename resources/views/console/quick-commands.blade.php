@@ -1,5 +1,6 @@
 {{-- Minecraft, on a phone: a row of common commands just above Pelican's command line. A tap puts one in the line to
-     finish or send. The row lives in the terminal's own box (wire:ignore), so redraws of the console keep it. It lies
+     finish or send. The row lives in the terminal's own box (wire:ignore), so Livewire's redraws keep it; Pelican 1.0.1
+     and later empties that box just before it opens the console, so the row comes back when it is gone (TK-B34). It lies
      over the bottom of the output, which gets that much more room below (xterm's own padding, which Pelican's fit counts),
      so it never covers the console's title row or a line of output. --}}
 <style>
@@ -21,10 +22,15 @@
             const terminal = document.getElementById('terminal');
             const input = document.getElementById('send-command');
             if (!terminal || !input) return false;
-            if (input.readOnly || terminal.querySelector(':scope > .tk-quick-commands')) return true;
+            if (input.readOnly) return true;
+            // Back and forward restore the page as text: a row from there has buttons that do nothing, so it makes way.
+            const rows = [...terminal.querySelectorAll(':scope > .tk-quick-commands')];
+            if (rows.some((row) => row.tkLive)) return true;
+            rows.forEach((row) => row.remove());
             const row = document.createElement('div');
             // sm-quick-commands too, for one version: Simplify 2.0.0-rc.4 and older lock the row by that name (Addon::lockedServer).
             row.className = 'tk-quick-commands sm-quick-commands';
+            row.tkLive = true;
             row.setAttribute('role', 'group');
             row.setAttribute('aria-label', label);
             for (const text of commands) {
@@ -43,9 +49,12 @@
 
             return true;
         };
-        // The console draws itself after this script; try again for a few seconds.
+        // The console draws itself after this script; try again for a few seconds. From then on the box is watched.
         let tries = 0;
-        const wait = () => { if (!add() && ++tries < 50) setTimeout(wait, 100); };
+        const wait = () => {
+            if (add()) new MutationObserver(add).observe(document.getElementById('terminal'), { childList: true });
+            else if (++tries < 50) setTimeout(wait, 100);
+        };
         wait();
     })();
 </script>

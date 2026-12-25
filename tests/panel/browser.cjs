@@ -23,7 +23,7 @@ const arg = (n, d) => { const i = process.argv.indexOf('--' + n); return i > 0 ?
 const base = arg('base', 'http://127.0.0.1:8001'), out = arg('out', 'result');
 const urls = JSON.parse(fs.readFileSync(arg('urls'), 'utf8'));
 const EMAIL = 'demo@example.com', PASSWORD = 'DemoPassword123!'; // the audit's seed.php
-const SERVER = 'Survival SMP';
+const SERVER = 'Survival SMP', OTHER = 'Creative Builds';
 fs.mkdirSync(out, { recursive: true });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const failures = [];
@@ -167,6 +167,21 @@ async function pluginsPage() {
   say('nothing of the Plugins page sticks out of the screen', cut.length === 0, cut);
 }
 
+async function quickCommandWorks(step) {
+  const result = await page.evaluate(() => {
+    const rows = document.querySelectorAll('#terminal > .tk-quick-commands');
+    const input = document.getElementById('send-command');
+    if (!rows.length || !input) return { rows: rows.length, input: !!input };
+    input.value = '';
+    rows[0].querySelector('button').click();
+    const value = input.value;
+    input.value = '';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    return { rows: rows.length, input: true, value };
+  });
+  say(step, result.rows === 1 && !!result.value, { url: page.url(), ...result });
+}
+
 async function quickCommands() {
   await goto(urls.servers[SERVER]);
   await page.waitForSelector('#terminal > .tk-quick-commands', { timeout: 15000 }).catch(() => {});
@@ -188,6 +203,16 @@ async function quickCommands() {
   say('a Minecraft console has quick commands', !!m.row, m);
   if (!m.row) return;
   say('the quick commands keep clear of the console title', !m.title || m.row.top >= m.title.bottom, { row: m.row, title: m.title });
+  await quickCommandWorks('a quick command goes into the command line');
+  // TK-B34: Pelican 1.0.1 empties the console's box before it opens the console, also after back and forward. There the
+  // page comes back as text, so the row must be there and its buttons must work again.
+  await page.evaluate((url) => window.Livewire.navigate(url), urls.servers[OTHER]);
+  await page.waitForURL((u) => u.href.startsWith(new URL(urls.servers[OTHER], base).href), { timeout: 15000 }).catch(() => {});
+  await settle();
+  await page.goBack().catch(() => {});
+  await page.waitForURL((u) => u.href.startsWith(new URL(urls.servers[SERVER], base).href), { timeout: 15000 }).catch(() => {});
+  await settle(1500);
+  await quickCommandWorks('a quick command still works after going back to the console');
   say('the quick commands sit just above the command line', !!m.line && m.row.bottom <= m.line.top + 1 && m.line.top - m.row.bottom <= 2 && m.row.top >= m.terminal.top, { row: m.row, line: m.line });
 }
 
