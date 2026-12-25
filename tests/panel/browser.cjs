@@ -172,9 +172,9 @@ async function pluginsPage() {
   say('nothing of the Plugins page sticks out of the screen', cut.length === 0, cut);
 }
 
-// The loop names of Simplify's own lists (x-for in its views; Toolkit has none of these). Livewire puts such a list back
-// as text on back and forward, and Alpine then reads its rows without their loop. That is Simplify's, not Toolkit's:
-// in the back step these are counted and shown (INFO); any other error still fails.
+// The loop names of the lists (x-for) in Simplify's frame and server page; on the console page Toolkit has no list.
+// Livewire puts such a list back as text on back and forward, and Alpine then reads its rows without their loop. That is
+// Simplify's, not Toolkit's: in the back step these are counted and shown (INFO); any other error still fails.
 const CORE_LISTS = /^(item|metric|group|order|step|color|t|badge|index|choice) is not defined$/;
 
 async function quickCommandWorks(step) {
